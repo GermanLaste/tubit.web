@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { crearPases } from "./pases";
 
 const sesiones = new Map();
 export const ficticio =
@@ -21,6 +22,7 @@ export function disponible({ url }) {
   if (ficticio) return url.hostname === "127.0.0.1";
   // El servidor privado requiere una activación explícita, separada de las credenciales.
   if (process.env.TALLER_ACCESO !== "solo-titular") return false;
+  if (process.env.CONTEXT && process.env.CONTEXT !== "production") return false;
   const { TALLER_ORIGIN, TALLER_UID, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = process.env;
   return (
     url.protocol === "https:" &&
@@ -106,7 +108,7 @@ async function validar(token) {
     throw e;
   }
   if (tecnico?.id !== data.user.id || tecnico.administrador !== true) return null;
-  return { rpc, client, tecnico };
+  return { rpc, client, tecnico, pases: crearPases(token) };
 }
 export async function sesion(ctx) {
   if (!disponible(ctx)) return null;
@@ -118,7 +120,7 @@ export async function sesion(ctx) {
     const { local } = await import("./local.mjs");
     const rpc = (accion, p, funcion) => local(accion, p, funcion, s.uid);
     try {
-      return { rpc, tecnico: await rpc("sesion") };
+      return { rpc, tecnico: await rpc("sesion"), pases: crearPases(token) };
     } catch (e) {
       if (e.code === "42501") return null;
       throw e;

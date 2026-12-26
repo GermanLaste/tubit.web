@@ -7,9 +7,12 @@ import { limpiar, publicable } from "../src/server/imagenes.js";
 
 test("Vencimiento de la URL privada a los cinco minutos", () => {
   let tiempo = 10;
-  const pases = crearPases(() => tiempo);
+  const sesion = crypto.randomUUID();
+  const pases = crearPases(sesion, () => tiempo);
   const ticket = pases.emitir("orden", "imagen");
-  assert.equal(pases.leer(ticket).id, "imagen");
+  assert.equal(crearPases(sesion, () => tiempo).leer(ticket).id, "imagen");
+  assert.equal(crearPases(crypto.randomUUID(), () => tiempo).leer(ticket), undefined);
+  assert.equal(pases.leer(ticket.slice(0, -2) + "!!"), undefined);
   tiempo += 300000;
   assert.equal(pases.leer(ticket), undefined);
 });

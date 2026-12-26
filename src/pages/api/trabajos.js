@@ -1,20 +1,18 @@
 import { disponible, sesion, origen, privado, responder } from "../../server/acceso";
-import { archivo, purgar } from "../../server/archivos";
-import { crearPases } from "../../server/pases";
+import { archivosDe, purgar } from "../../server/archivos";
 import { preparar, limpiar, limite, uuid, derivar, publicable } from "../../server/imagenes";
 
 export const prerender = false;
-const pases = crearPases();
 export async function GET(ctx) {
   if (!disponible(ctx)) return responder(null, 404);
   try {
     const user = await sesion(ctx);
     if (!user) return responder(null, 401);
-    const dato = pases.leer(ctx.url.searchParams.get("pase"));
+    const dato = user.pases.leer(ctx.url.searchParams.get("pase"));
     if (!dato) return responder(null, 410);
     await user.rpc("leer", { orden: dato.orden, id: dato.id }, "trabajos");
     const original = ctx.url.searchParams.has("original");
-    const bytes = await archivo(original ? "original" : "mini", dato.id, "leer");
+    const bytes = await archivosDe(user.client)(original ? "original" : "mini", dato.id, "leer");
     return new Response(bytes, {
       headers: {
         ...privado,
@@ -30,9 +28,9 @@ export async function GET(ctx) {
     return responder(null, 404);
   }
 }
-async function subir(request, rpc) {
+async function subir(request, rpc, archivo) {
   const tam = Number(request.headers.get("content-length"));
-  if (!tam || tam > limite + 8192) return responder(null, 413);
+  if (tam > limite + 8192) return responder(null, 413);
   const data = await request.formData(),
     orden = data.get("orden"),
     file = data.get("foto"),
@@ -70,9 +68,10 @@ export async function POST(ctx) {
     const user = await sesion(ctx);
     if (!user) return responder(null, 401);
     const rpc = (accion, p) => user.rpc(accion, p, "trabajos");
+    const archivo = archivosDe(user.client);
     const { request } = ctx;
     if (request.headers.get("content-type")?.startsWith("multipart/form-data"))
-      return await subir(request, rpc);
+      return await subir(request, rpc, archivo);
     if (
       request.headers.get("content-type") !== "application/json" ||
       Number(request.headers.get("content-length")) > 50000
@@ -83,10 +82,9 @@ export async function POST(ctx) {
       return responder(null, 403);
     if (!uuid.test(orden)) return responder(null, 422);
     if (accion === "ver") {
-      if (user.tecnico.administrador) await purgar(rpc);
+      if (user.tecnico.administrador) await purgar(rpc, archivo);
       const r = await rpc("ver", { orden });
-      pases.limpiar();
-      for (const f of r.fotos) f.pase = pases.emitir(orden, f.id);
+      for (const f of r.fotos) f.pase = user.pases.emitir(orden, f.id);
       return responder(r);
     }
     if (accion === "guardar") {
@@ -116,7 +114,7 @@ export async function POST(ctx) {
     }
     if (["clasificar", "borrar", "retirar"].includes(accion)) {
       await rpc(accion, { orden, id, tipo });
-      if (user.tecnico.administrador) await purgar(rpc);
+      if (user.tecnico.administrador) await purgar(rpc, archivo);
       return responder({});
     }
     return responder(null, 400);

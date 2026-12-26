@@ -33,7 +33,7 @@ try {
   }
   assert.equal((await fetch(base + "/")).status, 200);
   assert.equal((await fetch(base + "/api/trabajos?pase=no")).status, 404);
-  assert.equal((await fetch(base + "/api/galeria")).status, 503);
+  assert.equal((await fetch(base + "/api/galeria")).status, 404);
   assert.equal((await fetch(base + "/trabajos")).status, 200);
   console.log("Compilado sin credenciales · acceso ficticio bloqueado, inicio disponible");
 } finally {
