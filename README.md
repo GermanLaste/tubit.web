@@ -1,6 +1,27 @@
 # TuBit Técnico
 
-## Publicación con el panel cerrado
+## TuBit en Netlify Free
+
+Sitio [tubit-tecnico](https://tubit-tecnico.netlify.app/) en [Netlify](https://app.netlify.com/projects/tubit-tecnico). Para el despliegue continuo usá la rama `main` de [GermanLaste/tubit.web](https://github.com/GermanLaste/tubit.web) con la raíz del repositorio como base. `netlify.toml` define el comando `npm run build:netlify`, Node 24 y la salida `dist`. Verificá que el despliegue publicado corresponda al mismo commit que GitHub.
+
+Mientras Supabase siga pendiente, dejá `TALLER_ACCESO` sin configurar. La web pública debe responder 200 y las rutas del taller y su API, 404. El primer despliegue fue manual y se verificó con el panel cerrado.
+
+Usá Node 24 para Netlify. Se probó con 24.24.0. En una copia con las dependencias instaladas, ejecutá desde la raíz
+
+```powershell
+$env:URL='https://tubit-tecnico.netlify.app'
+$env:CONTEXT='production'
+npm run build:netlify
+node tests/netlify.mjs
+node tests/vincular.mjs
+npm test
+```
+
+La primera prueba ejecuta la función compilada con respuestas simuladas de Auth y del servidor de datos. La segunda usa Edge y un QR ficticio sin enviar datos a Supabase. No prueban el servicio real. Usá otra terminal para la demo. Reiniciá el servidor de pruebas si cambiaste de compilado mientras estaba abierto.
+
+El sitio sirve los archivos generados en `dist` y la función de Astro. Los tests, las migraciones y la herramienta de vinculación quedan fuera del contenido público servido. Conservá `privado/`, las bases, las fotos, los PDF y los archivos de entorno fuera de Git. Las previsualizaciones y ramas de Netlify usan la versión estática.
+
+## Publicación anterior en Vercel con el panel cerrado
 
 Vercel ejecuta `npm run build:publica` y sirve únicamente `dist/publica`. La portada, los servicios y la página de trabajos se compilan como archivos estáticos. La galería queda vacía. La publicación excluye el panel, el ingreso, las API, las órdenes y las fotos privadas. Las variables de entorno del servidor por sí solas no pueden abrir el panel en este sitio.
 
@@ -65,11 +86,13 @@ La portada queda estática. La galería se consulta aparte y se oculta en el ini
 - Para el ensayo, conservá los originales sólo mientras se prueba la orden. Para eliminarlos, retirá la publicación, quitá cada foto del borrador, guardá y pulsá **Eliminar**. No hay vencimiento automático de originales. Antes de usar datos reales, acordá la retención y el vencimiento de copias de respaldo. Revisá también si quedaron objetos huérfanos tras interrupciones.
 - Respaldá por separado PostgreSQL y el árbol de archivos, con escrituras detenidas. Restaurá en destinos vacíos, mantené las rutas aleatorias y comprobá los identificadores, las huellas de originales y las miniaturas. La prueba de restauración usa una base y archivos ficticios nuevos en cada corrida.
 
-### Preparación pendiente para un futuro servidor privado
+### Pendiente para habilitar al titular en Netlify
 
-El servidor privado requiere Astro con Node en una instancia y Supabase. Hay que validar en un entorno de prueba con HTTPS, sin registro abierto y con un autenticador TOTP enrolado por el titular. Aplicar las migraciones de `supabase/migrations` en orden numérico hasta `007_solo_titular.sql`. No exponer el esquema privado en PostgREST. El bucket `taller-privado` debe ser privado y sin políticas de lectura directa desde el navegador.
+1. Usá un proyecto Supabase Free exclusivo de TuBit. Revisá el estado antes de aplicar las migraciones pendientes de `supabase/migrations` en orden de 001 a 008. No expongas el esquema `taller_privado` en la API. Verificá que los dos buckets sean privados y que no haya políticas adicionales. El titular con doble factor gestiona los originales y miniaturas en `taller-privado`. La lectura anónima de `taller-publicaciones` se limita a copias presentes en la galería con permiso vigente. El compilado Netlify admite fotos de hasta 4 MB y 40 megapíxeles. La demo admite 12 MB.
 
-En una base nueva dar de alta primero al titular en `taller_privado.tecnicos` con el UUID de Auth en `id`, su nombre y ambos campos `habilitado` y `administrador` en verdadero. Comprobar que la cuenta administradora sea del titular y que su UUID coincida con `TALLER_UID`. La migración 007 restringe la base al único administrador con doble factor. El ensayo de varios perfiles sólo existe en la base local ficticia.
+2. Desactivá los registros públicos y anónimos en Auth. El titular crea su propia cuenta de correo y contraseña desde el panel de Supabase en Authentication → Users. Verificá su identidad explícitamente. Registrá su UUID de Auth en `taller_privado.tecnicos.id` con nombre, `habilitado` y `administrador` en verdadero. Nunca elijas automáticamente la primera cuenta.
+3. Para vincular el autenticador, prepará en esta PC `privado/conexion.json` con tres propiedades de texto. Usá `url` para la URL HTTPS del proyecto sin barra final, `key` para la clave publicable de tipo `sb_publishable_` y `uid` para el UUID del titular. El script de `npm run vincular` sirve la pantalla temporal en 127.0.0.1, puerto 4332. El titular ingresa su contraseña, escanea el QR y confirma el código en privado. La vinculación real sigue pendiente. No guardes ni compartas QR, contraseñas, códigos o sesiones.
+4. Configurá el contexto de producción del sitio existente. Activá `TALLER_ACCESO` al final y volvé a desplegar. Nunca uses `service_role` ni una clave secreta de Storage. Ante un bloqueo retirá la activación y volvé a desplegar. Para cortar acceso a datos también deshabilitá la cuenta del taller en la base.
 
 Configurá estas variables en el proceso servidor, sin prefijos `PUBLIC_` ni secretos en Git.
 
@@ -79,7 +102,6 @@ Configurá estas variables en el proceso servidor, sin prefijos `PUBLIC_` ni sec
 | `TALLER_ORIGIN` | Origen HTTPS exacto del panel, sin barra final |
 | `TALLER_UID` | UUID del único administrador |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Acceso a Auth y llamadas con el token de la cuenta |
-| `SUPABASE_STORAGE_SECRET` | Credencial de servidor sólo para el adaptador de archivos |
 
 Probar Auth, MFA, políticas, almacenamiento, restauración y cierre de sesión en ese entorno antes de operar. La validación local no cubre esas integraciones externas, una impresora física ni una cámara de iPhone.
 
