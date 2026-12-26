@@ -2,7 +2,7 @@
 import Trazo from "../components/Trazo.astro";
 import Galeria from "../components/Galeria.astro";
 import "../styles/tubit.css";
-const origin = "https://tubit-web.vercel.app";
+const origin = Astro.site?.origin ?? "https://tubit-web.vercel.app";
 const maps = "https://maps.app.goo.gl/Hfdt5XZSoCBZ7BLh6";
 const instagram = "https://www.instagram.com/tubit.pc/";
 import { whatsapp } from "../lib/contacto.js";

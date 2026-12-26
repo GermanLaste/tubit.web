@@ -7,11 +7,14 @@
     "taller": "node scripts/taller.mjs",
     "test": "node --test",
     "build": "astro build",
+    "build:netlify": "node scripts/netlify.mjs",
+    "vincular": "node scripts/vincular.mjs",
     "build:publica": "node scripts/publica.mjs",
     "preview": "astro preview",
     "astro": "astro"
   },
   "dependencies": {
+    "@astrojs/netlify": "6.6.5",
     "@astrojs/node": "9.5.5",
     "@astrojs/react": "^4.4.2",
     "@supabase/supabase-js": "2.95.3",

@@ -23,7 +23,7 @@ export async function shot(page, name, width) {
   await page.setViewportSize({ width, height: width > 900 ? 960 : 844 });
   await page.evaluate(async () => {
     await document.fonts.ready;
-    await Promise.all([...document.images].map((i) => i.decode()));
+    await Promise.all([...document.images].filter((i) => i.src || i.srcset).map((i) => i.decode()));
   });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
   return page.screenshot({

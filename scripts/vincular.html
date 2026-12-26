@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vincular el celular · TuBit Técnico</title>
+  <link rel="icon" href="/brand/marca.svg">
+  <link rel="stylesheet" href="/panel.css">
+  <script src="/supabase.js" defer></script>
+  <script src="/vincular.js" defer></script>
+</head>
+<body class="ingreso">
+  <main>
+    <img src="/brand/marca.svg" width="54" height="54" alt="TuBit Técnico">
+    <h1>Vinculá tu celular</h1>
+    <form id="cuenta" method="post">
+      <p>Usá el correo y la contraseña que creaste para el taller. Este paso se hace una sola vez, desde tu PC.</p>
+      <label>Correo del taller<input type="email" id="correo" autocomplete="username" required></label>
+      <label>Contraseña del taller<input type="password" id="clave" autocomplete="current-password" required></label>
+      <button class="principal" disabled>Mostrar código QR</button>
+    </form>
+    <form id="confirmar" method="post" hidden>
+      <p>Desde la app de autenticación del celular, escaneá este QR. Guardalo en privado y escribí el código que aparece en la app.</p>
+      <img id="qr" width="216" height="216" alt="QR para tu aplicación de autenticación">
+      <label>Código de 6 dígitos<input id="codigo" type="text" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6}" maxlength="6"></label>
+      <button class="principal">Confirmar vinculación</button>
+    </form>
+    <p id="aviso" role="status" tabindex="-1"></p>
+  </main>
+</body>
+</html>

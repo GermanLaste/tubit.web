@@ -5,12 +5,19 @@ import react from '@astrojs/react';
 import node from '@astrojs/node';
 import tailwindcss from '@tailwindcss/vite';
 
-// https://astro.build/config
+const enNetlify = process.env.TUBIT_NETLIFY === '1';
 export default defineConfig({
-  adapter: node({mode: 'standalone'}),
+  site: enNetlify ? process.env.URL : undefined,
+  adapter: enNetlify
+    ? (await import('@astrojs/netlify')).default({
+        cacheOnDemandPages: false, imageCDN: false, devFeatures: false,
+        excludeFiles: ['privado/**', '.env*', 'supabase/**', 'tests/**'],
+      })
+    : node({mode: 'standalone'}),
   integrations: [react()],
 
   vite: {
+    define: { 'import.meta.env.TUBIT_FOTO_MB': enNetlify ? '4' : '12' },
     server: {
       watch: { ignored: ['**/privado/**'] },
       fs: { deny: ['.env', '.env.*', '*.{crt,pem,key}', '**/.git/**', '**/privado/**'] }

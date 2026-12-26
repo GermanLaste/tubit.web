@@ -15,8 +15,9 @@ const vacio = {
   seleccion: [],
 };
 const ruta = (f) => "/api/trabajos?pase=" + f.pase;
+const maxMB = import.meta.env.TUBIT_FOTO_MB;
 const formatos =
-  "Usá JPG, PNG o WebP de hasta 12 MB y 40 megapíxeles. Si tenés HEIC, exportalo como JPEG.";
+  `Usá JPG, PNG o WebP de hasta ${maxMB} MB y 40 megapíxeles. Si tenés HEIC, exportalo como JPEG.`;
 export default function Fotos({ orden, administrador }) {
   const [lista, setLista] = useState(),
     [error, avisar] = useState(""),
@@ -84,7 +85,7 @@ export default function Fotos({ orden, administrador }) {
   function subir(item) {
     const { file, id, tipo } = item;
     const cambio = (datos) => actualizar((c) => c.map((x) => (x.id === id ? { ...x, ...datos } : x)));
-    if (file.size > 12 * 1024 * 1024) {
+    if (file.size > maxMB * 1024 * 1024) {
       cambio({ error: formatos });
       return;
     }

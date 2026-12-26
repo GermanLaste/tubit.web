@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 
-export const limite = 12 * 1024 * 1024;
+export const limite = (import.meta.env?.TUBIT_FOTO_MB ?? 12) * 1024 * 1024;
 export const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const abrir = (bytes) => sharp(bytes, { limitInputPixels: 40000000, failOn: "warning" });
 export async function preparar(bytes) {
