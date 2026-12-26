@@ -1,0 +1,17 @@
+privado/
+privados/
+secrets/
+credenciales/
+.env*
+*.key
+*.pem
+*.pfx
+*.p12
+*.db
+*.sqlite*
+demo/
+docs/
+tests/
+supabase/
+PROMPT.md
+REGLAS.md

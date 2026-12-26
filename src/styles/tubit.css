@@ -1,28 +1,5 @@
-@font-face {
-  font-family: Barlow;
-  src: url("/brand/titulo.woff2") format("woff2");
-  font-weight: 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: DM;
-  src: url("/brand/texto.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: DM;
-  src: url("/brand/texto-bold.woff2") format("woff2");
-  font-weight: 700;
-  font-display: swap;
-}
+@import "./marca.css";
 :root {
-  --ink: #06282b;
-  --ivory: #f7f4e9;
-  --lime: #caff29;
-  --line: #becac0;
-  --muted: #465d57;
-  --display: Barlow, "Arial Narrow", sans-serif;
   font-family: DM, Arial, sans-serif;
   color: var(--ink);
   background: var(--ivory);
@@ -114,6 +91,11 @@ footer {
   display: flex;
   gap: 34px;
   margin-left: auto;
+}
+.nav nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
 }
 .nav nav a,
 .head-chat,

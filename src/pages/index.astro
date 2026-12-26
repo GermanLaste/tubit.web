@@ -1,10 +1,11 @@
 ---
 import Trazo from "../components/Trazo.astro";
+import Galeria from "../components/Galeria.astro";
 import "../styles/tubit.css";
 const origin = "https://tubit-web.vercel.app";
 const maps = "https://maps.app.goo.gl/Hfdt5XZSoCBZ7BLh6";
 const instagram = "https://www.instagram.com/tubit.pc/";
-const whatsapp = "https://wa.me/541155675412";
+import { whatsapp } from "../lib/contacto.js";
 const saludo =
   "Hola, TuBit. Quiero hacer una consulta sobre mi PC de escritorio.";
 const chat = whatsapp + "?text=" + encodeURIComponent(saludo);
@@ -147,7 +148,7 @@ const schema = {
             width="43"
             height="43"
             alt=""
-          />TuBit<span>TÉCNICO</span></a
+          />TuBit <span>TÉCNICO</span></a
         ><nav aria-label="Principal">
           <a href="#servicios">Servicios</a><a href="#taller">El taller</a><a
             href="#preguntas">Preguntas</a>
@@ -253,6 +254,7 @@ const schema = {
           </ol>
         </div>
       </section>
+      <Galeria portada />
       <section class="taller" id="taller">
         <div class="wrap taller-grid">
           <div>
@@ -294,7 +296,7 @@ const schema = {
     </main><footer>
       <div class="wrap footer-inner">
         <div class="brand">
-          <img src="/brand/marca.svg" alt="" width="37" height="37" />TuBit<span
+          <img src="/brand/marca.svg" alt="" width="37" height="37" />TuBit <span
             >TÉCNICO</span>
         </div><a href={instagram}><Trazo name="insta" size={18} />@tubit.pc</a
         ><a href={chat}><Trazo name="chat" size={18} />+54 11 5567-5412</a>
@@ -303,20 +305,22 @@ const schema = {
     <script>
       const textarea = document.querySelector<HTMLTextAreaElement>("#mensaje")!;
       const link = document.querySelector<HTMLAnchorElement>("#enviar")!;
+      const base = link.dataset.base!;
+      // Cada servicio conserva su texto sólo en esta página, incluso si se borró.
+      const borradores = new Map<HTMLInputElement, string>();
       function refresh() {
         const choice = document.querySelector<HTMLInputElement>(
           'input[name="servicio"]:checked',
         )!;
-        link.href =
-          link.dataset.base +
-          "?text=" +
-          encodeURIComponent(textarea.value.trim() || choice.value);
+        const texto = textarea.value;
+        borradores.set(choice, texto);
+        link.href = texto.trim() ? base + "?text=" + encodeURIComponent(texto) : base;
       }
       document
         .querySelectorAll<HTMLInputElement>('input[name="servicio"]')
         .forEach((input) =>
           input.addEventListener("change", () => {
-            textarea.value = input.value;
+            textarea.value = borradores.get(input) ?? input.value;
             refresh();
           }),
         );

@@ -9,6 +9,10 @@ build/
 
 # --- Cache de Astro (Archivos temporales) ---
 .astro/
+.vercel/
+.vercel-build/
+supabase/.temp/
+supabase/.branches/
 
 # --- Variables de Entorno (Secretos/Claves API) ---
 .env
@@ -44,3 +48,23 @@ coverage/
 
 # --- TypeScript ---
 *.tsbuildinfo
+
+# Datos privados y cachés locales
+*.key
+*.pem
+*.pfx
+*.p12
+privado/
+privados/
+secrets/
+credenciales/
+*.sqlite*
+*.db
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.next/
+*.log

@@ -1,0 +1,19 @@
+---
+import Panel from "../../components/taller/Panel.jsx";
+import { disponible, sesion, privado, ficticio } from "../../server/acceso";
+import "../../styles/panel.css";
+export const prerender=false;
+if (!disponible(Astro)) return new Response(null, { status: 404, headers: privado });
+for(const [key,value] of Object.entries(privado)) Astro.response.headers.set(key,value);
+let user;
+try {user=await sesion(Astro)} catch {}
+if(!user) return new Response(null,{status:303,headers:{...privado,Location:"/admin/ingreso"}});
+---
+<!doctype html>
+<html lang="es-AR"><head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+  <title>Mostrador · TuBit Técnico</title><link rel="icon" href="/brand/marca.svg"/>
+</head>
+<body><Panel client:only="react" nombre={user.tecnico.nombre} administrador={user.tecnico.administrador} ficticio={ficticio}>
+  <p slot="fallback">Abriendo el taller…</p>
+</Panel></body></html>

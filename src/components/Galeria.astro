@@ -1,0 +1,58 @@
+---
+const { portada = false } = Astro.props;
+const estatica = process.env.TUBIT_SITIO_ESTATICO === "1";
+---
+<section id="trabajos" class="wrap section" data-portada={String(portada)} hidden={portada}>
+  {portada ? <h2>Trabajos realizados</h2> : <h1>Trabajos realizados</h1>}
+  <p role="status" data-estatica={estatica ? "1" : undefined}>{estatica ? "Por ahora no hay trabajos publicados." : "Buscando trabajos…"}</p>
+  <div class="casos"></div>
+  {portada && <a class="button dark" href="/trabajos">Ver todos los trabajos</a>}
+</section>
+<script>
+  const section=document.querySelector<HTMLElement>("#trabajos")!;
+  const home=section.dataset.portada==="true";
+  const list=section.querySelector(".casos")!;
+  const status=section.querySelector("p")!;
+  async function actualizar(){
+    if(status.dataset.estatica) return;
+    try{
+      const r=await fetch("/api/galeria",{cache:"no-store"});
+      if(!r.ok) throw Error();
+      const items=await r.json();
+      list.replaceChildren();
+      for(const t of (home?items.slice(0,3):items)){
+        const card=document.createElement("article");
+        for(const f of (home?t.imagenes.slice(0,1):t.imagenes)){
+          const img=document.createElement("img");
+          img.loading="lazy";img.src="/api/galeria?imagen="+encodeURIComponent(f.id);
+          img.alt=f.alt;
+          card.append(img);
+        }
+        for(const [tag,value] of [["small",t.servicio],[home?"h3":"h2",t.titulo],["p",t.sintoma],["p",t.intervencion],["strong",t.resultado]]){
+          const el=document.createElement(tag);
+          el.textContent=value;
+          card.append(el);
+        }
+        list.append(card);
+      }
+      status.textContent=items.length?"":"Por ahora no hay trabajos publicados.";
+      section.hidden=home&&!items.length;
+    }catch{
+      list.replaceChildren();
+      section.hidden=home;
+      status.textContent="No se pudo cargar la galería. Volvé a intentar en un rato.";
+    }
+  }
+  window.addEventListener("pageshow",actualizar);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden) actualizar()});
+</script>
+<style>
+  #trabajos[hidden] {display:none}
+  .casos {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:28px;margin:28px 0}
+  .casos :global(article) {overflow-wrap:anywhere}
+  .casos :global(img) {width:100%;display:block;margin-bottom:14px;border-radius:4px}
+  .casos :global(small) {font-weight:700;color:var(--muted)}
+  .casos :global(h3),.casos :global(h2) {font:700 2rem/1.1 var(--display);margin:10px 0}
+  .casos :global(p),.casos :global(strong) {display:block;margin-top:6px}
+  h1 {font:700 clamp(3rem,6vw,5rem)/1 var(--display);margin:0}
+</style>

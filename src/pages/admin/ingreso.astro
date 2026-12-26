@@ -1,0 +1,50 @@
+---
+import { disponible, ficticio, privado } from "../../server/acceso";
+import "../../styles/panel.css";
+export const prerender=false;
+if (!disponible(Astro)) return new Response(null, { status: 404, headers: privado });
+for(const [key,value] of Object.entries(privado)) Astro.response.headers.set(key,value);
+const perfiles=import.meta.env.DEV && ficticio && Astro.url.hostname==="127.0.0.1"
+  ? await (await import("../../server/local.mjs")).perfilesFicticios() : [];
+---
+<!doctype html>
+<html lang="es-AR"><head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Ingreso · TuBit Técnico</title><link rel="icon" href="/brand/marca.svg"/>
+</head>
+<body class="ingreso"><main>
+  <img src="/brand/marca.svg" width="54" height="54" alt="TuBit Técnico" />
+  <h1>Acceso al taller</h1>
+  <form method="post">
+    {ficticio ? <><input type="hidden" name="modo" value="prueba"/><p>Entorno local de prueba. Usá sólo datos ficticios.</p>
+      {perfiles.length>1 && <label>Perfil de prueba
+        <select name="perfil" style="color: var(--ink)">
+          {perfiles.map(perfil=><option value={perfil.id}>{perfil.nombre}{perfil.administrador ? " · Administrador" : ""}</option>)}
+        </select>
+      </label>}
+    </> : <>
+      <label>Correo<input type="email" required name="email" autocomplete="username"/></label>
+      <label>Contraseña<input type="password" required name="password" autocomplete="current-password"/></label>
+      <label>Código del autenticador<input name="codigo" inputmode="numeric" pattern="[0-9]{6}" required autocomplete="one-time-code"/></label>
+    </>}
+    <button class="principal">{ficticio?"Entrar al taller de prueba":"Ingresar"}</button>
+    <p role="alert"></p>
+  </form>
+</main>
+<script>
+  const form=document.querySelector("form")!;
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const button=form.querySelector("button")!;
+    button.disabled=true;
+    const alert=form.querySelector('[role="alert"]')!;
+    try{
+      const res=await fetch("/api/taller",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({accion:"ingresar",datos:Object.fromEntries(new FormData(form))})});
+      if(res.ok){location.replace("/admin");return}
+      if(res.status===401) alert.textContent="Revisá la cuenta y el código de seguridad.";
+      else throw Error();
+    }catch{alert.textContent="No pudimos abrir la sesión. Revisá la configuración o volvé a intentar."}
+    button.disabled=false;
+  }
+</script></body></html>

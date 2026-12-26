@@ -1,6 +1,122 @@
+# TuBit Técnico
+
+## Publicación con el panel cerrado
+
+Vercel ejecuta `npm run build:publica` y sirve únicamente `dist/publica`. La portada, los servicios y la página de trabajos se compilan como archivos estáticos. La galería queda vacía. La publicación excluye el panel, el ingreso, las API, las órdenes y las fotos privadas. Las variables de entorno del servidor por sí solas no pueden abrir el panel en este sitio.
+
+Para reproducir el control local del sitio que se publica, ejecutá desde la raíz
+
+```powershell
+npm run build:publica
+node tests/publica.mjs
+```
+
+La prueba levanta un servidor temporal, verifica que las rutas privadas respondan 404 y comprueba la consulta editable de WhatsApp. El comando `npm run build` se reserva para el servidor Node y debe ejecutarse antes de la compilación pública si necesitás ambos resultados.
+
+## Abrí la web y probá una recepción
+
+La aplicación está en la raíz de `tubit`. En esta PC se probó con Node 20.19.6, npm 10.8.2, Astro 5.18.2 y el adaptador Node 9.5.5. Usá PowerShell en esta carpeta. Si las dependencias ya están instaladas, alcanza con la segunda línea.
+
+```powershell
+npm install --no-audit --no-fund
+npm run taller
+```
+
+Dejá la terminal abierta. Entrá a [la portada](http://127.0.0.1:4330/), [el panel](http://127.0.0.1:4330/admin) o [los trabajos](http://127.0.0.1:4330/trabajos) en la misma PC. Si ya están abiertos, no inicies otra instancia sobre la misma base. Con Ctrl+C detenés el servidor. El teléfono no puede acceder a esta dirección de la PC.
+
+1. Elegí **Entrar al taller de prueba**. En **Mostrador** tocá un equipo, las fallas y los accesorios. Volvé a tocar una opción para quitarla. La orden aparece a la derecha y en pantallas chicas se abre con **Recibir equipo**. Podés escribir o corregir cada dato. Usá sólo datos inventados.
+2. Guardá un borrador incompleto o completá los tres datos y tocá **Confirmar e imprimir**. Dejar el costo vacío significa «A acordar». Elegir «Sin cargo» registra cero. La revisión no autoriza la reparación.
+3. Para la constancia elegí A4 vertical, escala 100 %, sin encabezados del navegador. Hay una línea de corte entre copias. Para una sola copia, cerrá el diálogo y elegí A5 horizontal. Con textos largos revisá los anexos antes de imprimir.
+4. En **Órdenes** buscá por nombre, teléfono, equipo o folio. Filtrá por estado o por contactos pendientes. Abrí la ficha para consultar el historial, actualizar el seguimiento o reimprimir. Para un cliente recurrente elegí la sugerencia del mostrador o usá **Clientes**.
+5. En la ficha abrí **Fotos y trabajo**, elegí la etapa y cargá archivos ficticios JPG, PNG o WebP de hasta 12 MB y 40 megapíxeles. Para HEIC, exportá primero a JPEG. En **Crear borrador de trabajo** elegí las fotos individuales, recortá toda información privada y guardá. Sólo con revisión y permiso explícito, fecha y alcance se puede publicar. En esta demo la publicación queda en la PC. Retirala para comprobar que desaparezca de la portada y la galería.
+
+## Atajos del mostrador
+
+- Hay 8 opciones de equipo, 16 fallas y 12 opciones de accesorios. Probá buscar «no prende», «se tilda» o «sin video». Tocá la estrella en una tarjeta para guardarla y la estrella junto al buscador para ver tus favoritos. Se guardan sólo los identificadores del catálogo en ese navegador.
+- Al vincular a un cliente existente podés elegir entre sus últimas ocho descripciones distintas de equipos. Se usa el identificador del cliente. El folio ayuda a ubicarlas y la elección sólo completa el campo Equipo. Confirmá con el cliente que sea la misma PC.
+- En **Estado, archivos y contacto** combiná daños y carpetas, y elegí hoy, mañana o dentro de tres días según el calendario de Buenos Aires. La fecha no envía recordatorios ni mensajes. Elegir una falla no confirma que hayas probado el equipo.
+
+Las [ideas para próximas mejoras](docs/ideas-mostrador.md) están separadas de las funciones disponibles.
+
+## Repartí el trabajo en la demo local
+
+1. Entrá con el perfil administrador. En **Equipo** escribí un nombre de prueba y tocá **Agregar técnico**. En esta demo alcanza con el nombre. La pantalla muestra cuántas órdenes activas tiene cada persona. Tocá el número para verlas.
+2. En **Órdenes** abrí una ficha, elegí **Técnico a cargo** y tocá **Asignar**. También podés asignártela vos. Las órdenes anteriores y las nuevas quedan **Sin asignar** hasta que elijas un responsable. Cambiarlo mantiene el estado, las fotos y el informe. El historial registra el cambio, quién lo hizo y cuándo.
+3. Para probar el otro perfil, salí y elegilo al volver a entrar. Si querés ver las dos cuentas a la vez, usá una ventana privada para la segunda. El selector de perfiles existe sólo en la demo. Para ver asignaciones nuevas tocá **Actualizar órdenes**.
+4. El técnico sólo accede a las órdenes a su cargo. Puede consultar la ficha, cambiar el estado, redactar el informe, cargar y clasificar fotos, y preparar un borrador. La recepción, el directorio de clientes, la gestión del equipo, la eliminación de fotos y las publicaciones quedan a cargo del administrador.
+5. En **Equipo** podés **Pausar** el acceso. Las órdenes activas de esa persona quedan libres para repartir. Las cerradas conservan el responsable y el historial. **Reactivar** habilita el ingreso sin devolver automáticamente las activas. Una pantalla ya abierta puede seguir mostrando datos cargados hasta actualizarla. El servidor vuelve a comprobar los permisos en cada pedido.
+
+## Entregá un diagnóstico por escrito
+
+1. En la recepción, **Solo diagnóstico** agrega ese pedido al campo de falla declarada. Funciona solo o acompañado por los síntomas que cuente el cliente. Confirmá el ingreso como siempre.
+2. En **Órdenes** abrí la ficha y tocá **Informe**. Escribí con tus palabras el **Resultado de la revisión**. Podés agregar las pruebas que hiciste y tu recomendación. Si no pudiste reproducir la falla, conviene aclararlo. Ninguna conclusión se completa automáticamente.
+3. Usá **Guardar borrador** para continuar otro día. Es un guardado manual dentro de la orden. **Vista previa** te muestra qué va a leer el cliente. Podés volver a editar antes de emitir.
+4. **Emitir e imprimir A4** guarda una versión antes de abrir el diálogo. Elegí A4 vertical, escala 100 % y desactivá encabezados y pies del navegador. También podés guardar como PDF. Si cancelás la impresión, la versión ya quedó guardada. Usá **Reimprimir A4** para recuperarla.
+5. Con **Nueva versión** corregís el texto sin perder lo emitido. Podés consultar versiones anteriores desde el selector. Si hay un borrador, entrá por **Ver informes emitidos**.
+
+La hoja incluye nombre del cliente, equipo, folio, fecha de emisión, versión, contacto del taller, texto del informe y espacio para tu firma. Las pruebas y la recomendación vacías se omiten. El pedido original se consulta en pantalla. El teléfono del cliente, el diagnóstico privado, el costo, los archivos y las fotos quedan afuera. Emitir no cambia el estado de la orden, autoriza reparaciones ni envía mensajes.
+
+## Entornos y privacidad
+
+La portada queda estática. La galería se consulta aparte y se oculta en el inicio si está vacía o falla. El panel y las API necesitan el servidor de Astro. El modo ficticio de `npm run taller` funciona sólo en desarrollo y en la interfaz local. PGlite ejecuta PostgreSQL con los roles y las políticas de las migraciones. La identidad y el segundo factor se simulan en ese entorno. La sesión de prueba caduca al reiniciar o al cabo de una hora. Sin el modo explícito, el acceso requiere configuración real. El compilado excluye el ingreso de prueba.
+
+- La demo usa `privado/ficticio/postgres` y `privado/ficticio/archivos`. Las pruebas del navegador usan `privado/prueba`. No subas estas carpetas, volcados, fotos ni claves al repositorio. Nunca cargues clientes reales en la demo.
+- Las fotos originales y miniaturas privadas requieren sesión y un pase de cinco minutos. Los enlaces se renuevan en la ficha. Los trabajos publicados usan copias nuevas sin EXIF, con identificadores independientes. Al retirar se corta la lectura, se revoca el permiso y se purgan las copias públicas. Las descargas previas son irrecuperables. La galería y las imágenes se sirven sin caché. Si falla el borrado en disco, la cola vuelve a intentarlo al consultar la ficha.
+- Para el ensayo, conservá los originales sólo mientras se prueba la orden. Para eliminarlos, retirá la publicación, quitá cada foto del borrador, guardá y pulsá **Eliminar**. No hay vencimiento automático de originales. Antes de usar datos reales, acordá la retención y el vencimiento de copias de respaldo. Revisá también si quedaron objetos huérfanos tras interrupciones.
+- Respaldá por separado PostgreSQL y el árbol de archivos, con escrituras detenidas. Restaurá en destinos vacíos, mantené las rutas aleatorias y comprobá los identificadores, las huellas de originales y las miniaturas. La prueba de restauración usa una base y archivos ficticios nuevos en cada corrida.
+
+### Preparación pendiente para un futuro servidor privado
+
+El servidor privado requiere Astro con Node en una instancia y Supabase. Hay que validar en un entorno de prueba con HTTPS, sin registro abierto y con un autenticador TOTP enrolado por el titular. Aplicar las migraciones de `supabase/migrations` en orden numérico hasta `007_solo_titular.sql`. No exponer el esquema privado en PostgREST. El bucket `taller-privado` debe ser privado y sin políticas de lectura directa desde el navegador.
+
+En una base nueva dar de alta primero al titular en `taller_privado.tecnicos` con el UUID de Auth en `id`, su nombre y ambos campos `habilitado` y `administrador` en verdadero. Comprobar que la cuenta administradora sea del titular y que su UUID coincida con `TALLER_UID`. La migración 007 restringe la base al único administrador con doble factor. El ensayo de varios perfiles sólo existe en la base local ficticia.
+
+Configurá estas variables en el proceso servidor, sin prefijos `PUBLIC_` ni secretos en Git.
+
+| Variable | Uso |
+| --- | --- |
+| `TALLER_ACCESO` | Ausente por defecto. El servidor Node sólo admite el valor `solo-titular` para una futura apertura controlada |
+| `TALLER_ORIGIN` | Origen HTTPS exacto del panel, sin barra final |
+| `TALLER_UID` | UUID del único administrador |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Acceso a Auth y llamadas con el token de la cuenta |
+| `SUPABASE_STORAGE_SECRET` | Credencial de servidor sólo para el adaptador de archivos |
+
+Probar Auth, MFA, políticas, almacenamiento, restauración y cierre de sesión en ese entorno antes de operar. La validación local no cubre esas integraciones externas, una impresora física ni una cámara de iPhone.
+
+## Comprobaciones reproducibles
+
+Con el navegador Edge instalado en Windows, abrí otra terminal para el servidor aislado de pruebas. No lo uses para trabajar. Se agregan órdenes ficticias en cada corrida.
+
+```powershell
+$env:TUBIT_TEST='1'
+npm run taller
+```
+
+En una terminal aparte ejecutá desde la raíz lo siguiente. Los ensayos del navegador usan el puerto 4331. La comprobación del compilado usa temporalmente el 4391.
+
+```powershell
+npm test
+node tests/portada.mjs
+node tests/mostrador.mjs
+node tests/equipo.mjs
+node tests/informe.mjs
+node tests/recepcion.mjs
+node tests/fotos.mjs
+node tests/restaurar.mjs
+npm run build
+node tests/produccion.mjs
+```
+
+Las capturas y PDF quedan en `privado/pruebas`. El ensayo de diagnóstico genera `informe.pdf` e `informe-largo.pdf`. Revisá el último párrafo, la firma y la numeración de cada hoja. La referencia inicial se obtuvo antes de editar con `node tests/portada.mjs --base`. El comando rechaza sobrescribir patrones. Compará visualmente cada ancho y revisá avisos incluso si el comando termina bien. Sin referencias locales sólo se comprueban dimensiones e interacciones. La mediana de diez recepciones automatizadas mide el recorrido del navegador con datos escritos por el script. Falta cronometrar el trabajo manual.
+
+Para repetir la [revisión de la consulta pública](docs/revision-portada.md), con la demo en el puerto 4330 ejecutá `node tests/auditoria.mjs`. Comprueba los borradores de los tres servicios, el chat sin texto, el teclado, las áreas táctiles y la accesibilidad de la marca. Inspecciona los enlaces sin abrir WhatsApp y guarda las capturas en `privado/pruebas/consulta-*.png`.
+
+<details>
+<summary>README anterior conservado como referencia histórica. Su descripción y sus comandos pueden corresponder a otra versión.</summary>
+
 # 🔧 Tubit.PC - Landing Page de Servicios IT
 
-![Project Banner](../tubit-pc/public/Banner.png)
+![Project Banner](public/banner.png)
 > Una landing page moderna, performante y diseñada para **Tubit.PC**, un servicio técnico de hardware y software en Villa Adelina. Desarrollada con arquitectura de Islas para máxima velocidad.
 
 ## 🚀 Demo
@@ -55,8 +171,8 @@ Instrucciones para correr el proyecto en entorno local:
 
 1.  **Clonar el repositorio:**
     ```bash
-    git clone [https://github.com/GermanLaste/tubit-pc.git](https://github.com/GermanLaste/tubit-pc.git)
-    cd tubit-pc
+    git clone https://github.com/GermanLaste/tubit.web.git tubit
+    cd tubit
     ```
 
 2.  **Instalar dependencias:**
@@ -81,3 +197,9 @@ Desarrollado con ❤️ y mucho café por **German Laste**.
 
 **Copyright © 2026 German Laste.**
 Este proyecto no es Open Source. Todos los derechos están reservados. Se permite su visualización con fines educativos o de evaluación, pero se prohíbe estrictamente su copia, modificación o uso comercial sin permiso del autor.
+
+</details>
+
+## Material local anterior
+
+La demo independiente `demo/recepcion.html` y las pruebas históricas de la plantilla se conservan en la PC original, fuera de la publicación. Las pruebas del taller están en `tests/taller.test.mjs`.
