@@ -33,7 +33,8 @@ try {
     if (path === "/auth/v1/factors") {
       altas++;
       return responder({id:factor, type:"totp", totp:{
-        qr_code:'<svg xmlns="http://www.w3.org/2000/svg" width="210" height="210"><rect width="210" height="210" fill="white"/><text x="26" y="109">Ejemplo de prueba</text></svg>',
+        secret: "SOLODEMOSTRACION",
+        qr_code:'<svg xmlns="http://www.w3.org/2000/svg" width="210" height="210"><rect width="210" height="210" fill="#ffffff"/><text x="26" y="109">Ejemplo de prueba</text></svg>',
       }});
     }
     if (path.endsWith("/challenge")) return responder({id:"prueba"});
@@ -59,7 +60,13 @@ try {
   await boton.click();
   await page.locator("#codigo").waitFor();
   assert.equal(await foco(),"codigo");
+  await page.locator("#qr").evaluate(img => img.decode());
   await shot(page,"vincular-autenticador",390);
+  assert.equal(await page.locator("#manual").textContent(), "");
+  await page.locator("summary").click();
+  await page.getByText("SOLODEMOSTRACION").waitFor();
+  await page.locator("summary").click();
+  await page.waitForFunction(() => !document.getElementById("manual").textContent);
   await page.fill("#codigo","000000");
   await boton.click();
   await page.getByText(/Esperá a que cambie/).waitFor();
@@ -67,6 +74,7 @@ try {
   await page.keyboard.press("Enter");
   await page.getByText(/Ya podés cerrar/).waitFor();
   assert.equal(await page.locator("#qr").getAttribute("src"), null);
+  assert.equal(await page.locator("#manual").textContent(), "");
   assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length),0);
   assert.equal(altas,1);
   assert.deepEqual(fallas,[]);

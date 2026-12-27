@@ -1,0 +1,25 @@
+#qr {
+  background: white;
+  padding: 20px;
+  box-sizing: content-box;
+  max-width: calc(100% - 40px);
+  height: auto;
+  margin: 16px auto 6px;
+  display: block;
+}
+#qr[hidden] { display: none; }
+#alternativa summary {
+  padding: 12px 0;
+  color: var(--lime);
+  font-weight: 700;
+  cursor: pointer;
+}
+#manual {
+  display: block;
+  margin: 10px 0;
+  padding: 12px;
+  font-size: 1.12rem;
+  color: var(--ink);
+  background: var(--ivory);
+  overflow-wrap: anywhere;
+}

@@ -5,11 +5,27 @@
   const {auth} = window.supabase.createClient(url, key, {
     auth: {persistSession:false, autoRefreshToken:false, detectSessionInUrl:false},
   });
-  let factorId;
+  let factorId, secreto = "";
+  const alternativa = el("alternativa"), qr = el("qr");
+  alternativa.ontoggle = () => {
+    el("manual").textContent = alternativa.open ? secreto : "";
+  };
+  qr.onerror = () => {
+    qr.hidden = true;
+    aviso.textContent = "No pudimos dibujar el QR. Elegí Vincular sin cámara.";
+  };
+  function limpiar() {
+    secreto = "";
+    alternativa.open = false;
+    alternativa.hidden = true;
+    el("manual").textContent = "";
+    qr.removeAttribute("src");
+    el("codigo").value = "";
+  }
+  window.addEventListener("pagehide", limpiar);
   async function terminar(mensaje) {
     cuenta.hidden = confirmar.hidden = true;
-    el("qr").removeAttribute("src");
-    el("codigo").value = "";
+    limpiar();
     aviso.textContent = mensaje;
     aviso.focus();
     await auth.signOut({scope:"local"});
@@ -34,7 +50,14 @@
       const alta = await auth.mfa.enroll({factorType:"totp", issuer:"TuBit Técnico"});
       if (alta.error) throw Error();
       factorId = alta.data.id;
-      el("qr").src = alta.data.totp.qr_code;
+      const { qr_code, secret } = alta.data.totp;
+      secreto = secret || "";
+      alternativa.hidden = !secreto;
+      // El SDK puede entregar SVG sin escapar. Un # de color corta la URL de datos.
+      const svg = qr_code.slice(qr_code.indexOf(",") + 1);
+      qr.src = svg.includes("<svg")
+        ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)
+        : qr_code;
       cuenta.hidden = true;
       confirmar.hidden = false;
       aviso.textContent = "";

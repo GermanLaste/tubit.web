@@ -6,6 +6,7 @@
   <title>Vincular el celular · TuBit Técnico</title>
   <link rel="icon" href="/brand/marca.svg">
   <link rel="stylesheet" href="/panel.css">
+  <link rel="stylesheet" href="/vincular.css">
   <script src="/supabase.js" defer></script>
   <script src="/vincular.js" defer></script>
 </head>
@@ -20,8 +21,14 @@
       <button class="principal" disabled>Mostrar código QR</button>
     </form>
     <form id="confirmar" method="post" hidden>
-      <p>Desde la app de autenticación del celular, escaneá este QR. Guardalo en privado y escribí el código que aparece en la app.</p>
-      <img id="qr" width="216" height="216" alt="QR para tu aplicación de autenticación">
+      <p>En Google Authenticator tocá <strong>+ → Escanear un código QR</strong>. Apuntá al cuadrado de abajo y escribí acá los seis dígitos de TuBit.</p>
+      <img id="qr" width="256" height="256" alt="QR para tu aplicación de autenticación">
+      <details id="alternativa" hidden>
+        <summary>Vincular sin cámara</summary>
+        <p>En la app tocá <strong>+ → Introducir clave de configuración</strong>. Escribí TuBit como nombre y elegí <strong>Basada en tiempo</strong>. Ingresá esta clave sólo en la app y tocá Agregar.</p>
+        <p><code id="manual" translate="no"></code></p>
+        <p>No compartas la clave ni el QR.</p>
+      </details>
       <label>Código de 6 dígitos<input id="codigo" type="text" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6}" maxlength="6"></label>
       <button class="principal">Confirmar vinculación</button>
     </form>

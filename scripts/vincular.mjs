@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 const archivos = new Map([
   ["/", ["scripts/vincular.html", "text/html; charset=utf-8"]],
   ["/vincular.js", ["scripts/vincular.js", "text/javascript"]],
+  ["/vincular.css", ["scripts/vincular.css", "text/css"]],
   ["/supabase.js", ["node_modules/@supabase/supabase-js/dist/umd/supabase.js", "text/javascript"]],
   ["/panel.css", ["src/styles/panel.css", "text/css"]],
   ["/marca.css", ["src/styles/marca.css", "text/css"]],
