@@ -17,7 +17,7 @@ $env:URL='https://tubit-tecnico.netlify.app'
 $env:CONTEXT='production'
 $env:TALLER_ACCESO='correo-titular'
 npm run build:netlify
-node tests/netlify.mjs
+node tests/netlify.mjs --navegador
 node tests/ingreso-correo.mjs
 node tests/vincular.mjs
 node --test tests/taller.test.mjs tests/almacenamiento.test.mjs

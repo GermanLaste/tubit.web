@@ -8,7 +8,7 @@ Equipo sólo en la demo. La migración 009 permite fijar el correo del único ti
 Entrega 2 implementada con originales privados, recorte, permiso, borradores, galería y retiro probados con imágenes ficticias.
 Abrí la demo con npm run taller en 127.0.0.1:4330. Usá sólo datos inventados. Comandos y límites en README.md.
 Pruebas locales de RLS, acceso, teclado, capturas, PDF, compilado y restauración separada superadas.
-Supabase con registro cerrado y titular confirmado. Netlify sólo en producción. Enlace de un uso en el mismo navegador. Pendiente comprobar recepción e ingreso reales del titular en PC y celular.
+Supabase con registro cerrado. Acceso por mail sólo en producción. El canje se pide desde el navegador al volver a TuBit. Simulación completa en PC y móvil aprobada. Falta confirmar el ingreso real.
 Portada con mensajes por servicio en memoria, chat vacío, menú de 44 px y marca accesible. Diseño verificado en cuatro anchos. Ver docs/revision-portada.md.
 Prueba de éxito: crear, recargar, buscar, reimprimir y verificar que un visitante no obtiene la orden.
 Actualizar este resumen al cerrar cada etapa. Mantenerlo en menos de 15 líneas.

@@ -57,7 +57,10 @@ globalThis.fetch = async (input, init) => {
     const {accion} = await req.json();
     if (!autorizado) return Response.json({code:"42501"}, {status:403});
     if (accion === "sesion") return Response.json({ id: uid, administrador: true, nombre: "Prueba" });
-    if (accion === "hoy") return Response.json({ ordenes: [] });
+    if (accion === "hoy") return Response.json({
+      ordenes: [], borradores: [], clientes: [], yo: titular,
+      tecnicos: [{id:titular, nombre:"Prueba", administrador:true, habilitado:true}],
+    });
   }
   inesperadas.push(pathname);
   return Response.json({}, { status: 403 });
@@ -103,7 +106,7 @@ for (const equipo of ["celular","PC"]) {
   const panel = await pedir("/admin", undefined, cookie);
   assert.equal(panel.status, 200);
   assert.match(panel.headers.get("cache-control"), /no-store/);
-  assert.deepEqual(await (await pedir("/api/taller", {accion:"hoy"}, cookie)).json(), {ordenes:[]});
+  assert.deepEqual((await (await pedir("/api/taller", {accion:"hoy"}, cookie)).json()).ordenes, []);
   assert.equal((await pedir("/api/taller", {accion:"altaTecnico"}, cookie)).status, 403);
   assert.match((await pedir("/api/taller", {accion:"salir"}, cookie)).headers.get("set-cookie"), /Max-Age=0|Expires=Thu, 01 Jan 1970/);
 }
@@ -124,26 +127,30 @@ assert.equal(envios,0);
 const enviado = await enviar(" DEMO@example.invalid ");
 assert.equal(enviado.status,202);
 const cabecera = enviado.headers.get("set-cookie");
-for (const flag of ["__Host-taller-enlace=", "Secure", "HttpOnly", "SameSite=Lax", "Path=/"])
+for (const flag of ["__Host-taller-enlace=", "Secure", "HttpOnly", "SameSite=Strict", "Path=/"])
   assert.ok(cabecera.includes(flag),flag);
 const temporal = cabecera.split(";")[0];
 assert.equal((await enviar(correo)).status,429);
-assert.equal((await pedir(vuelta)).headers.get("set-cookie"),null);
+const retorno = await pedir(vuelta);
+assert.equal(retorno.headers.get("set-cookie"),null);
+assert.ok(!(await retorno.text()).includes(codigo));
+const accionCorreo = { accion:"confirmarEnlace", datos:{ codigo } };
+assert.equal((await pedir("/api/taller",accionCorreo)).status,409);
+assert.equal((await pedir("/api/taller",accionCorreo,temporal,"https://otro.invalid")).status,403);
+assert.equal((await pedir(vuelta,undefined,temporal)).headers.get("set-cookie"),null);
 assert.equal(canjes,0);
 assert.equal((await pedir("/admin", undefined, temporal)).status,303);
 for (const caso of ["otro", "inhabilitado", "titular", "repetido"]) {
   if(caso !== "repetido") canjes=0;
   uid = caso === "otro" ? crypto.randomUUID() : titular;
   autorizado = caso !== "inhabilitado";
-  const resp = await pedir(vuelta,undefined,temporal);
-  const html = await resp.text();
-  assert.ok(!html.includes(codigo));
+  const resp = await pedir("/api/taller",accionCorreo,temporal);
   assert.match(resp.headers.get("cache-control"),/no-store/);
   if(caso !== "titular") {
     assert.equal(resp.headers.get("set-cookie"), null,caso);
-    assert.match(html,/no se pudo validar/);
+    assert.equal(resp.status,caso==="repetido"?401:403);
   } else {
-    assert.match(html,/Abrir el taller/);
+    assert.equal(resp.status,200);
     const cookies = resp.headers.get("set-cookie");
     assert.match(cookies,/__Host-taller=segundo/);
     assert.match(cookies,/SameSite=Strict/);
@@ -154,3 +161,50 @@ for (const caso of ["otro", "inhabilitado", "titular", "repetido"]) {
 }
 assert.deepEqual(inesperadas, []);
 console.log("Netlify local · sin demo, origen, titular, MFA, enlace, reintentos, sesiones, cierre y permisos con Auth simulado OK");
+
+if (process.argv.includes("--navegador")) {
+  const {chromium}=await import("playwright");
+  autorizado=true;
+  const browser=await chromium.launch({channel:process.platform==="win32"?"msedge":undefined});
+  try {
+    for(const w of [1366,390]){
+      const movil=w===390;
+      const ctx=await browser.newContext({baseURL:origin,viewport:{width:w,height:movil?844:768},isMobile:movil,hasTouch:movil,reducedMotion:'reduce'});
+      const page=await ctx.newPage();
+      envios=0;canjes=0;
+      page.setDefaultTimeout(6500);
+      const errores=[];
+      page.on("pageerror",e=>errores.push(e.name));
+      await ctx.route('**/*',async route=>{
+        const req=route.request(),addr=new URL(req.url());
+        if(addr.origin==='https://correo.invalid')return route.fulfill({contentType:'text/html',body:'<a href="'+origin+'/admin/confirmar?code='+codigo+'">Sign in</a>'});
+        if(addr.origin!==origin)return route.abort();
+        if(/^\/(brand|_astro)\/[a-zA-Z0-9_.-]+$/.test(addr.pathname))return route.fulfill({path:'dist'+addr.pathname});
+        if(!['/admin','/api/taller','/admin/ingreso','/admin/confirmar'].includes(addr.pathname))return route.abort();
+        const headers=await req.allHeaders();
+        // El salto externo puede llegar sin cookies aunque la sesión esté en el mismo navegador.
+        if (addr.pathname==='/admin/confirmar') delete headers.cookie;
+        const r=await handler(new Request(addr,{method:req.method(),headers,body:req.postData()??undefined}),{ip:"127.0.0.1"});
+        const hs=Object.fromEntries(r.headers);
+        if(r.headers.has('set-cookie'))hs['set-cookie']=r.headers.getSetCookie().join('\n');
+        if(r.status>=400)errores.push([addr.pathname,r.status]);
+        return route.fulfill({status:r.status,headers:hs,body:await r.text()});
+      });
+      await page.goto('/admin/ingreso');
+      await page.getByRole('textbox').fill(correo);
+      await page.getByRole('button',{name:'Recibir enlace por mail'}).click();
+      await page.getByText('Revisá tu correo').waitFor();
+      await page.goto('https://correo.invalid/');
+      await page.getByRole('link',{name:'Sign in'}).click();
+      await page.waitForURL(origin+'/admin');
+      await page.getByText('Mostrador',{exact:true}).first().waitFor({timeout:10000});
+      const cookies=await ctx.cookies();
+      assert.ok(cookies.some(c=>c.name==='__Host-taller'&&c.secure&&c.httpOnly&&c.sameSite==='Strict'));
+      assert.ok(cookies.every(c=>c.name!=='__Host-taller-enlace'));
+      assert.deepEqual(errores,[]);
+      console.log(w,'px - ingreso desde correo externo simulado hasta Mostrador OK');
+      await ctx.close();
+    }
+  }finally{await browser.close()}
+  assert.deepEqual(inesperadas,[]);
+}

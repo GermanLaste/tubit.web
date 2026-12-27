@@ -55,10 +55,9 @@ export function supabase(token, storage) {
     global: token ? { headers: { Authorization: "Bearer " + token } } : undefined,
   });
 }
-// La vuelta desde el correo es una navegación entre sitios. Sólo esta cookie
-// transitoria usa Lax. La sesión sigue siendo Strict y nunca se guarda el refresh token.
+// El canje se pide desde una página ya abierta en el sitio del taller.
+// Ambas cookies se usan sólo en el mismo sitio. Nunca persiste el refresh token.
 const temporal = "__Host-taller-enlace";
-const opciones = { ...flags, sameSite: "lax" };
 function intercambio(inicial = null) {
   let verificador = inicial;
   const clave = "tubit-code-verifier";
@@ -79,22 +78,24 @@ export async function pedirEnlace(ctx, datos) {
     email, options: { shouldCreateUser: false, emailRedirectTo: ctx.url.origin + "/admin/confirmar" },
   });
   if (error || !intento.leer()) return responder(null, error?.status === 429 ? 429 : 503);
-  ctx.cookies.set(temporal, intento.leer(), { ...opciones, maxAge: 3600 });
+  ctx.cookies.set(temporal, intento.leer(), { ...flags, maxAge: 3600 });
   return responder({}, 202);
 }
-export async function confirmarEnlace(ctx) {
-  if (!porCorreo() || !disponible(ctx)) return false;
-  const codigo = ctx.url.searchParams.get("code");
+export async function confirmarEnlace(ctx, datos) {
+  if (!porCorreo() || !origen(ctx)) return responder(null, 404);
+  const codigo = datos?.codigo;
+  if (typeof codigo !== "string" || !codigo || codigo.length > 256) return responder(null, 400);
   const verificador = ctx.cookies.get(temporal)?.value;
-  if (!verificador || !codigo || codigo.length > 256) return false;
+  if (!verificador) return responder(null, 409);
   const { auth } = intercambio(verificador);
   const { data, error } = await auth.exchangeCodeForSession(codigo);
-  if (error || !data.session || data.user?.id !== process.env.TALLER_UID) return false;
+  if (error || !data.session) return responder(null, error?.status >= 500 ? 503 : 401);
+  if (data.user?.id !== process.env.TALLER_UID) return responder(null, 403);
   const { access_token: token, expires_in } = data.session;
-  if (!token || !expires_in || !(await validar(token))) return false;
-  ctx.cookies.delete(temporal, opciones);
+  if (!token || !expires_in || !(await validar(token))) return responder(null, 403);
+  ctx.cookies.delete(temporal, flags);
   ctx.cookies.set(cookie, token, { ...flags, maxAge: Math.min(3600, expires_in) });
-  return true;
+  return responder({});
 }
 export async function ingresar(ctx, p) {
   if (!disponible(ctx) || porCorreo()) return false;
@@ -138,7 +139,7 @@ export async function ingresar(ctx, p) {
 export function salir(ctx) {
   sesiones.delete(ctx.cookies.get(cookie)?.value);
   ctx.cookies.delete(cookie, flags);
-  if (porCorreo()) ctx.cookies.delete(temporal, opciones);
+  if (porCorreo()) ctx.cookies.delete(temporal, flags);
 }
 export function invalidarPrueba(uid) {
   if (ficticio) for (const [id, s] of sesiones) if (s.uid === uid) sesiones.delete(id);

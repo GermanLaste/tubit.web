@@ -3,6 +3,7 @@ import {
   disponible,
   ingresar,
   pedirEnlace,
+  confirmarEnlace,
   salir,
   origen,
   responder,
@@ -42,6 +43,7 @@ export async function ALL(ctx) {
     if (Number(request.headers.get("content-length")) > 50000) return responder(null, 413);
     const { accion, datos = {} } = await request.json();
     if (accion === "enlace") return await pedirEnlace(ctx, datos);
+    if (accion === "confirmarEnlace") return await confirmarEnlace(ctx, datos);
     if (accion === "ingresar")
       return (await ingresar(ctx, datos)) ? responder({}) : responder(null, 401);
     if (accion === "salir") {

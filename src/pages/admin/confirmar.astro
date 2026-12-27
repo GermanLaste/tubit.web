@@ -1,13 +1,9 @@
 ---
-import { disponible, porCorreo, confirmarEnlace, privado } from "../../server/acceso";
+import { disponible, porCorreo, privado } from "../../server/acceso";
 import "../../styles/panel.css";
 export const prerender = false;
 if (!disponible(Astro) || !porCorreo()) return new Response(null, { status: 404, headers: privado });
 for (const [key, value] of Object.entries(privado)) Astro.response.headers.set(key, value);
-let listo = false;
-if (Astro.request.method === "GET") {
-  try { listo = await confirmarEnlace(Astro); } catch { /* Nunca registrar el enlace. */ }
-}
 ---
 <!doctype html>
 <html lang="es-AR">
@@ -15,20 +11,48 @@ if (Astro.request.method === "GET") {
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Acceso al taller · TuBit Técnico</title>
-  <script is:inline>history.replaceState(null,"","/admin/confirmar");</script>
+  <script is:inline>
+    // El primer salto desde el mail puede llegar sin cookies. El canje ocurre
+    // en el origen de TuBit y la URL se limpia antes de cargar el resto.
+    (async () => {
+      const params = new URLSearchParams(location.search);
+      const codigo = params.get("code");
+      history.replaceState(null, "", "/admin/confirmar");
+      await new Promise(resolve => document.addEventListener("DOMContentLoaded", resolve, { once: true }));
+      const titulo = document.querySelector("h1");
+      const mensaje = document.querySelector("#mensaje");
+      function aviso(texto) {
+        titulo.textContent = "El enlace no se pudo validar";
+        mensaje.textContent = texto;
+        document.querySelector("#volver").hidden = false;
+        titulo.focus();
+      }
+      if (!codigo) {
+        return aviso(params.has("error") ? "El enlace venció o ya se usó. Pedí uno nuevo."
+          : "Falta el código del enlace. Abrí el botón Sign in del último correo.");
+      }
+      try {
+        const res = await fetch("/api/taller", {
+          method: "POST", credentials: "same-origin", redirect: "error", cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ accion: "confirmarEnlace", datos: { codigo } }),
+        });
+        if (res.ok) return location.replace("/admin");
+        if (res.status === 409) return aviso("Este navegador no tiene la solicitud. Usá el mismo perfil donde pediste el mail y permití las cookies de TuBit.");
+        if (res.status === 401) return aviso("El enlace venció, ya se usó o corresponde a otra solicitud. Usá el último mail.");
+        if (res.status === 403) return aviso("El taller no autorizó esta cuenta. Revisá los permisos del titular.");
+      } catch { /* No registrar el enlace ni el código. */ }
+      aviso("No pudimos conectar con el taller. Revisá tu conexión antes de volver a intentarlo.");
+    })();
+  </script>
 </head>
 <body class="ingreso">
   <main>
     <img src="/brand/marca.svg" width="54" height="54" alt="TuBit Técnico" />
-    {listo ? <>
-      <h1>Ya podés entrar</h1>
-      <a href="/admin">Abrir el taller</a>
-      <script is:inline>location.replace("/admin");</script>
-    </> : <>
-      <h1>El enlace no se pudo validar</h1>
-      <p>Abrilo en el mismo navegador donde lo pediste. Si venció o ya lo usaste, pedí otro.</p>
-      <a href="/admin/ingreso">Volver al ingreso</a>
-    </>}
+    <h1 tabindex="-1">Verificando el enlace…</h1>
+    <p role="status" id="mensaje"></p>
+    <a id="volver" href="/admin/ingreso" hidden>Volver al ingreso</a>
+    <noscript>Activá JavaScript para entrar al taller.</noscript>
   </main>
 </body>
 </html>
