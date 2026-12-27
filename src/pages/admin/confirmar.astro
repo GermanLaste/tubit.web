@@ -45,6 +45,16 @@ for (const [key, value] of Object.entries(privado)) Astro.response.headers.set(k
       aviso("No pudimos conectar con el taller. Revisá tu conexión antes de volver a intentarlo.");
     })();
   </script>
+  <style>
+    #volver {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--lime);
+      text-underline-offset: 0.2em;
+      font-weight: 700;
+    }
+  </style>
 </head>
 <body class="ingreso">
   <main>

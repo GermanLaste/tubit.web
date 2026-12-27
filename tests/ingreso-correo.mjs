@@ -13,17 +13,21 @@ try {
     const page=await browser.newPage({baseURL:origin,reducedMotion:"reduce",isMobile:w===390,hasTouch:w===390});
     page.setDefaultTimeout(5000);
     const errores=[];
-    let envios=0;
+    let envios=0, estado=0;
     page.on("pageerror", e=>errores.push(e.name));
     await page.route("**/*",async route=>{
       const addr=new URL(route.request().url());
       if(addr.origin!==origin)return route.abort();
       if(addr.pathname==="/api/taller"){
         const body=route.request().postDataJSON();
+        if (body.accion==="confirmarEnlace") {
+          assert.equal(body.datos.codigo,"ficticio");
+          return route.fulfill({status:estado,json:{}})
+        }
         assert.deepEqual(body,{accion:"enlace",datos:{email:"demo@example.invalid"}});
         return route.fulfill({status:++envios===1?202:429,json:{}});
       }
-      if(addr.pathname==="/admin/ingreso"){
+      if(["/admin/ingreso","/admin/confirmar"].includes(addr.pathname)){
         const r=await handler(new Request(addr),{ip:"127.0.0.1"});
         return route.fulfill({status:r.status,headers:Object.fromEntries(r.headers),body:await r.text()})
       }
@@ -52,6 +56,23 @@ try {
     await page.keyboard.press("Enter");
     await page.getByText(/límite de envíos/).waitFor();
     assert.equal(envios,2);
+    for (const [status,texto] of [
+      [409,"Este navegador no tiene la solicitud"], [401,"El enlace venció"],
+      [403,"El taller no autorizó"], [503,"No pudimos conectar"],
+    ]) {
+      estado=status;
+      await page.goto("/admin/confirmar?code=ficticio");
+      await page.getByText(texto,{exact:false}).waitFor();
+      assert.equal(page.url(),origin+"/admin/confirmar");
+      assert.ok(await foco(page.locator("h1")));
+      const volver=page.getByRole("link",{name:"Volver al ingreso"});
+      assert.ok((await volver.boundingBox()).height>=44);
+      if (estado===409) {
+        await page.addScriptTag({path:"node_modules/axe-core/axe.min.js"});
+        const avisos=await page.evaluate(async ()=>(await window.axe.run()).violations.map(v=>v.id));
+        assert.deepEqual(avisos,[]);
+      }
+    }
     assert.deepEqual(errores,[]);
     assert.equal(await page.evaluate(()=>sessionStorage.length+localStorage.length),0);
     await page.close();
