@@ -8,6 +8,8 @@ Abrí [el panel](https://tubit-tecnico.netlify.app/admin), escribí el correo de
 
 El acceso por correo reemplaza la contraseña y el autenticador. Protegé el buzón del titular. El [envío integrado de Supabase](https://supabase.com/docs/guides/auth/auth-smtp) sólo llega al equipo del proyecto, admite actualmente dos mensajes por hora y no garantiza la entrega en producción. Este ensayo gratuito no incorpora proveedores externos.
 
+El titular confirmó el ingreso al Mostrador en Brave de escritorio. La verificación ocurre al volver a TuBit, en una solicitud del mismo sitio. En el celular pedí tu propio enlace en el navegador predeterminado y abrí allí el mensaje más reciente. Un enlace ya usado en la PC no sirve para entrar desde el teléfono. Si llegaste al límite de envíos, esperá antes de volver a pedirlo. Falta comprobar el ingreso en el teléfono físico.
+
 Sin `TALLER_ACCESO` la web pública debe responder 200 y el taller y su API, 404. Probalo con `node tests/acceso-publicado.mjs --cerrado`. Con el enlace habilitado usá `node tests/acceso-publicado.mjs --correo`. Las dos pruebas abren sesiones vacías en escritorio y móvil emulado, sin enviar mails ni consultar datos de clientes.
 
 Usá Node 24 para Netlify. Se verificó con 24.22.3 y npm 10.8.2. En una copia con las dependencias instaladas, ejecutá desde la raíz en una terminal de pruebas
