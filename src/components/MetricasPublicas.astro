@@ -1,0 +1,23 @@
+---
+// Sólo categorías cerradas. Nunca leer el texto, la URL de destino ni la consulta.
+const { pagina } = Astro.props;
+const activa = process.env.TUBIT_MEDIR_CONSULTAS === "1" && process.env.TUBIT_SITIO_ESTATICO !== "1";
+---
+{activa && <span hidden data-metrica-publica={pagina}></span>}
+<script>
+  const pagina = document.querySelector<HTMLElement>("[data-metrica-publica]")?.dataset.metricaPublica;
+  if (pagina && navigator.doNotTrack !== "1" && !("globalPrivacyControl" in navigator && navigator.globalPrivacyControl)) {
+    document.addEventListener("click", (evento) => {
+      if (!evento.isTrusted || evento.defaultPrevented || !(evento.target instanceof Element)) return;
+      const enlace = evento.target.closest('a[href^="https://wa.me/"]');
+      if (!enlace) return;
+      const lugar = enlace.id === "enviar" ? "selector" : enlace.closest("footer") ? "pie"
+        : enlace.closest("header") ? "menu" : "contenido";
+      void fetch("/api/metricas-publicas", {
+        method: "POST", credentials: "omit", referrerPolicy: "origin",
+        mode: "same-origin", redirect: "error", keepalive: true,
+        headers: { "X-TuBit-Click": pagina + "." + lugar },
+      }).catch(() => {});
+    });
+  }
+</script>

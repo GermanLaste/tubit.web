@@ -1,1 +1,8 @@
-<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://tubit-web.vercel.app/</loc></url></urlset>
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://tubit-tecnico.netlify.app/</loc></url>
+  <url><loc>https://tubit-tecnico.netlify.app/reparacion-de-pc/</loc></url>
+  <url><loc>https://tubit-tecnico.netlify.app/mantenimiento-de-pc/</loc></url>
+  <url><loc>https://tubit-tecnico.netlify.app/armado-de-pc/</loc></url>
+  <url><loc>https://tubit-tecnico.netlify.app/contacto/</loc></url>
+</urlset>

@@ -1,0 +1,49 @@
+---
+import ServicioPublico from "../components/ServicioPublico.astro";
+---
+
+<ServicioPublico
+  ruta="/reparacion-de-pc"
+  nombre={["Reparación", "de PC"]}
+  icono="repair"
+  descripcion="¿Tu PC de escritorio no enciende, se apaga o no da imagen? Consultá por diagnóstico y reparación en Villa Adelina. Vos aprobás el presupuesto antes de reparar."
+  introduccion="¿Tu computadora dejó de funcionar? Contame qué pasa al encenderla o mientras la usás. Para pedir una revisión de tu PC de escritorio alcanza con describir la falla."
+  pregunta="¿Qué le pasa a tu PC?"
+  motivos={[
+    {
+      titulo: "No enciende",
+      detalle: "Aprieto el botón y la PC no arranca.",
+      mensaje: "Hola, TuBit. Mi PC de escritorio no enciende. ¿Cuánto cuesta la revisión y cuándo podría llevarla?",
+      pista: "Contame si se prende alguna luz o si escuchás los ventiladores.",
+    },
+    {
+      titulo: "Prende pero no da imagen",
+      detalle: "El monitor queda negro o dice «sin señal».",
+      mensaje: "Hola, TuBit. Mi PC prende pero no da imagen. ¿Podemos coordinar una revisión?",
+      pista: "Agregá si llegás a ver el logo al arrancar o si la pantalla queda negra desde el principio.",
+    },
+    {
+      titulo: "Se apaga o se reinicia",
+      detalle: "La falla aparece mientras la uso.",
+      mensaje: "Hola, TuBit. Mi PC se apaga o se reinicia sola. ¿Cómo hacemos para revisar la falla?",
+      pista: "Indicá cuánto tarda en pasar y si coincide con algún juego o programa.",
+    },
+    {
+      titulo: "Tengo otra falla",
+      detalle: "Quiero explicar lo que pasa con mis palabras.",
+      mensaje: "Hola, TuBit. Quiero consultar por la reparación de mi PC de escritorio.",
+      pista: "Contame qué estabas haciendo la última vez que falló y si apareció algún error.",
+    },
+  ]}
+  pasos={[
+    "Me contás el síntoma por WhatsApp y coordinamos cuándo acercar el equipo a Villa Adelina.",
+    "Reviso la PC, te explico qué encontré y cuánto cuesta cada opción de reparación.",
+    "Vos elegís cómo seguir. Empiezo a reparar cuando aprobás el presupuesto.",
+  ]}
+  preguntas={[
+    ["¿Qué hago si la falla aparece sólo a veces?", "Anotá qué programa usabas y cuánto tiempo llevaba encendida la PC. Si ya tenés una foto del error, podés adjuntarla en WhatsApp. Eso me ayuda a entender en qué condiciones pasa."],
+    ["¿Tengo que llevar el monitor y los cables?", "Decime qué ves en pantalla y qué cables usás. Antes de salir, confirmamos juntos qué hace falta traer para revisar esa falla."],
+    ["¿Qué pasa si tengo archivos que necesito conservar?", "Avisame antes de la revisión qué datos te importan y si tenés una copia de seguridad. Si todavía te falta hacerla, coordinemos ese paso antes de intervenir el equipo."],
+    ["¿Qué cuesta el diagnóstico y qué garantía tiene el arreglo?", "Preguntame por el valor de la revisión al coordinar la entrega. Antes de aprobar la reparación, pedime por escrito el alcance de la garantía, la duración y el plazo estimado del trabajo."],
+  ]}
+/>

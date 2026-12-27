@@ -1,0 +1,140 @@
+---
+import Publica from "../layouts/Publica.astro";
+import Trazo from "./Trazo.astro";
+import { whatsapp } from "../lib/contacto.js";
+
+interface Props {
+  ruta: string;
+  nombre: [string, string];
+  icono: "repair" | "fan" | "chip";
+  descripcion: string;
+  introduccion: string;
+  pregunta: string;
+  motivos: { titulo: string; detalle: string; mensaje: string; pista: string }[];
+  pasos: string[];
+  preguntas: [string, string][];
+}
+
+const { ruta, nombre, icono, descripcion, introduccion, pregunta, motivos, pasos, preguntas } = Astro.props;
+const servicio = nombre.join(" ");
+const titulo = servicio + " en Villa Adelina | TuBit Técnico";
+---
+
+<Publica {titulo} {descripcion} {ruta} {servicio}>
+  <section class="hero">
+    <div class="wrap portada-servicio">
+      <div class="hero-copy">
+        <div class="zona"><Trazo name={icono} size={24} />Villa Adelina · Zona Norte</div>
+        <h1>{nombre[0]} <em>{nombre[1]}.</em></h1>
+        <p>{introduccion}</p>
+        <div class="actions">
+          <a class="button" href="#consulta"><Trazo name="chat" />Prepará tu consulta</a>
+          <a class="secondary" href="#pasos">Cómo trabajo</a>
+        </div>
+      </div>
+      <figure>
+        <img src="/brand/chip.svg" alt="" width="720" height="580" fetchpriority="high" />
+      </figure>
+    </div>
+  </section>
+
+  <section class="wrap section" id="consulta">
+    <div class="section-head">
+      <h2>{pregunta}</h2>
+      <p>Elegí una opción y editá el mensaje antes de enviarlo.</p>
+    </div>
+    <div class="selector">
+      <fieldset>
+        <legend>{pregunta}</legend>
+        {motivos.map((motivo, i) => (
+          <label class="choice">
+            <input type="radio" name="servicio" value={motivo.mensaje} data-pista={motivo.pista} checked={i === 0} />
+            <span><b>{motivo.titulo}</b><small>{motivo.detalle}</small></span>
+            <span class="radio" aria-hidden="true"></span>
+          </label>
+        ))}
+      </fieldset>
+      <div class="message">
+        <label for="mensaje"><Trazo name="chat" />Tu mensaje</label>
+        <textarea id="mensaje" rows="4" maxlength="1500" aria-describedby="pista">{motivos[0].mensaje}</textarea>
+        <p id="pista" aria-live="polite">{motivos[0].pista}</p>
+        <a class="button dark" id="enviar" data-base={whatsapp}
+          href={whatsapp + "?text=" + encodeURIComponent(motivos[0].mensaje)}>
+          <Trazo name="chat" />Abrir WhatsApp
+        </a>
+      </div>
+    </div>
+    <noscript>
+      <style is:inline>#consulta .selector, #consulta .section-head p { display: none; }</style>
+      <p><a class="text-link" href={whatsapp}>Escribime por WhatsApp</a> para hablar de tu PC.</p>
+    </noscript>
+    <div class="proceso" id="pasos">
+      <h3>Cómo trabajo</h3>
+      <ol>{pasos.map((paso) => <li>{paso}</li>)}</ol>
+    </div>
+  </section>
+
+  <section class="dudas">
+    <div class="wrap section faq">
+      <div>
+        <h2>Preguntas frecuentes</h2>
+        <p>Coordiná por WhatsApp antes de acercarte a Villa Adelina.</p>
+        <a class="text-link" href="/contacto/"><Trazo name="pin" size={18} />Contacto y ubicación</a>
+      </div>
+      <div>
+        {preguntas.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}
+      </div>
+    </div>
+  </section>
+</Publica>
+
+<script>
+  import { activarConsulta } from "../lib/consulta-publica.js";
+  activarConsulta();
+</script>
+
+<style>
+  .portada-servicio {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: center;
+    padding-block: clamp(38px, 4vw, 62px);
+  }
+  .zona {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    color: #cee4bb;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+  .hero h1 {
+    font-size: clamp(3rem, 6vw, 5.7rem);
+    line-height: 0.98;
+  }
+  .hero h1 em {
+    white-space: nowrap;
+  }
+  .hero-copy > p {
+    max-width: 50ch;
+  }
+  h2 {
+    text-wrap: balance;
+  }
+  .section-head p {
+    max-width: 36ch;
+  }
+  .radio {
+    flex-shrink: 0;
+  }
+  .dudas {
+    background: #e5ecda;
+  }
+  @media (max-width: 760px) {
+    .portada-servicio { display: block; }
+    .portada-servicio figure { display: none; }
+    .hero h1 { font-size: clamp(2.45rem, 12vw, 4rem); }
+    .actions { gap: 8px 16px; }
+    .section-head p { max-width: none; }
+  }
+</style>

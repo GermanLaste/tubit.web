@@ -1,0 +1,77 @@
+---
+import Publica from "../layouts/Publica.astro";
+import Trazo from "../components/Trazo.astro";
+import { whatsapp } from "../lib/contacto.js";
+import { instagram, maps, direccion } from "../lib/seo-publico.js";
+
+const coordinar = whatsapp + "?text=" + encodeURIComponent(
+  "Hola, TuBit. Quiero llevar mi PC de escritorio al taller en Villa Adelina. ¿Qué días y horarios tenés disponibles?",
+);
+---
+<Publica
+  titulo="Contacto y ubicación en Villa Adelina | TuBit Técnico"
+  descripcion="Coordiná por WhatsApp la entrega de tu PC de escritorio en Villa Adelina, Zona Norte. Encontrá la dirección del taller, cómo llegar y las opiniones en Google."
+  ruta="/contacto"
+>
+  <section class="hero">
+    <div class="wrap section contacto">
+      <div class="hero-copy">
+        <h1>Coordiná<br />tu <em>visita.</em></h1>
+        <p>Antes de acercarte, escribime por WhatsApp. Acordamos un día y un horario para recibir tu PC de escritorio.</p>
+        <a href={coordinar} class="button"><Trazo name="chat" />Coordinar por WhatsApp</a>
+      </div>
+      <div class="ubicacion">
+        <h2><Trazo name="pin" size={24} />Villa Adelina</h2>
+        <address>{direccion}<br />Villa Adelina, Buenos Aires<br />Zona Norte</address>
+        <a class="text-link" href={maps}>Cómo llegar en Google Maps</a>
+      </div>
+    </div>
+  </section>
+  <section class="wrap section contacto">
+    <div>
+      <h2>¿Qué te conviene<br />consultar?</h2>
+      <p>Contame qué le pasa a tu PC o para qué querés armar una nueva. Si hace falta revisar el equipo, preguntame cuánto cuesta la revisión, qué traer y cuánto puede tardar.</p>
+      <a class="text-link" href="/#servicios">Preparar mi consulta</a>
+    </div>
+    <div class="canales">
+      <h2>Contacto y opiniones</h2>
+      <a class="text-link" href={whatsapp}><Trazo name="chat" />+54 11 5567-5412</a>
+      <a class="text-link" href={instagram}><Trazo name="insta" />@tubit.pc en Instagram</a>
+      <a class="text-link" href={maps}><Trazo name="star" />Leer opiniones en Google Maps</a>
+    </div>
+  </section>
+</Publica>
+<style>
+  .contacto {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: clamp(32px, 7vw, 110px);
+    align-items: center;
+  }
+  .ubicacion, .canales {
+    border-left: 1px solid var(--line);
+    padding-left: clamp(24px, 5vw, 75px);
+  }
+  .ubicacion { border-color: #50736c; }
+  .ubicacion h2, .canales h2 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: clamp(2.1rem, 3.5vw, 3.4rem);
+  }
+  .ubicacion h2, .ubicacion a { color: var(--lime); }
+  .ubicacion address { font-size: 1.16rem; }
+  .canales { display: grid; justify-items: start; gap: 6px; }
+  .canales h2 { margin-bottom: 12px; }
+  .canales a { flex-wrap: wrap; }
+  .contacto h2 + p { max-width: 52ch; line-height: 1.6; margin: 20px 0 8px; }
+  @media (max-width: 760px) {
+    .contacto { grid-template-columns: 1fr; }
+    .ubicacion, .canales {
+      border-left: 0;
+      border-top: 1px solid var(--line);
+      padding: 28px 0 0;
+    }
+    .ubicacion { border-color: #50736c; }
+  }
+</style>

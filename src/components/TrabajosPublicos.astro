@@ -1,0 +1,40 @@
+---
+import Publica from "../layouts/Publica.astro";
+import Galeria from "./Galeria.astro";
+import Trazo from "./Trazo.astro";
+const { iniciales } = Astro.props;
+---
+<Publica
+  titulo="Trabajos de PC en Villa Adelina | TuBit Técnico"
+  descripcion="Conocé los trabajos de reparación, mantenimiento y armado de PC de escritorio que sus dueños autorizaron a compartir en Villa Adelina."
+  ruta="/trabajos"
+  noindex={!iniciales?.length}
+>
+  <section class="hero">
+    <div class="wrap section hero-copy">
+      <h1>Trabajos <em>realizados.</em></h1>
+      <p>Comparto el motivo de la consulta, qué hice y cómo quedó cada PC. Sólo publico trabajos con autorización.</p>
+    </div>
+  </section>
+  <Galeria iniciales={iniciales} />
+  <section class="strip">
+    <div class="wrap consulta">
+      <h2>¿Qué necesita tu PC?</h2>
+      <div class="actions">
+        <a class="button dark" href="/#servicios"><Trazo name="chat" />Preparar mi consulta</a>
+        <a class="secondary" href="/contacto/">Cómo llegar</a>
+      </div>
+    </div>
+  </section>
+</Publica>
+<style>
+  .hero-copy p { margin-bottom: 0; max-width: 58ch; }
+  .consulta {
+    padding-block: clamp(34px, 5vw, 65px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 24px;
+  }
+</style>

@@ -1,5 +1,25 @@
 {
   "framework": "astro",
   "buildCommand": "npm run build:publica",
-  "outputDirectory": "dist/publica"
+  "outputDirectory": "dist/publica",
+  "redirects": [
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "tubit-web\\.vercel\\.app" }],
+      "destination": "https://tubit-tecnico.netlify.app/",
+      "permanent": true
+    },
+    {
+      "source": "/:pagina(reparacion-de-pc|mantenimiento-de-pc|armado-de-pc|contacto|trabajos|servicios)",
+      "has": [{ "type": "host", "value": "tubit-web\\.vercel\\.app" }],
+      "destination": "https://tubit-tecnico.netlify.app/:pagina/",
+      "permanent": true
+    },
+    {
+      "source": "/:pagina(reparacion-de-pc|mantenimiento-de-pc|armado-de-pc|contacto|trabajos|servicios)/",
+      "has": [{ "type": "host", "value": "tubit-web\\.vercel\\.app" }],
+      "destination": "https://tubit-tecnico.netlify.app/:pagina/",
+      "permanent": true
+    }
+  ]
 }

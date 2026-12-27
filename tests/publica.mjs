@@ -43,6 +43,7 @@ try {
   ])
     assert.equal((await fetch(base + ruta)).status, 404);
   await import("./auditoria.mjs");
+  await import("./paginas-publicas.mjs");
   console.log("Web estática verificada. Panel, ingreso y API ausentes.");
 } finally {
   servidor.close();

@@ -1,4 +1,5 @@
 import { build } from "astro";
+import { comprobarSalida } from "./salida-segura.mjs";
 import { copyFile, mkdir, mkdtemp, readdir, readFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 
@@ -11,34 +12,40 @@ for (const file of [
   "pages/index.astro",
   "pages/servicios.astro",
   "pages/trabajos.astro",
+  "pages/contacto.astro",
+  "pages/reparacion-de-pc.astro",
+  "pages/mantenimiento-de-pc.astro",
+  "pages/armado-de-pc.astro",
+  "layouts/Publica.astro",
+  "components/CabeceraPublica.astro",
+  "components/PiePublico.astro",
+  "components/MetricasPublicas.astro",
+  "components/ServicioPublico.astro",
+  "components/TrabajosPublicos.astro",
   "components/Trazo.astro",
   "components/Galeria.astro",
   "styles/tubit.css",
   "styles/marca.css",
   "lib/contacto.js",
+  "lib/consulta-publica.js",
+  "lib/seo-publico.js",
 ]) {
   const destino = join(srcDir, file);
   await mkdir(dirname(destino), { recursive: true });
-  await copyFile(join("src", file), destino);
+  // Esta variante nunca importa la API ni toma instantáneas de publicaciones.
+  const fuente = file === "pages/trabajos.astro" ? "estatico/trabajos.astro" : file;
+  await copyFile(join("src", fuente), destino);
 }
 process.env.TUBIT_SITIO_ESTATICO = "1";
 await build({ configFile: false, srcDir, output: "static", outDir: salida });
 
 // Fallar antes de publicar si aparecen archivos privados o rutas inesperadas.
-const paginas = new Set(["index.html", "servicios/index.html", "trabajos/index.html"]);
+await comprobarSalida(salida);
 for (const ruta of await readdir(salida, { recursive: true, withFileTypes: true })) {
   if (ruta.isDirectory()) continue;
   const archivo = join(ruta.parentPath, ruta.name);
   const nombre = relative(salida, archivo).replaceAll("\\", "/");
-  if (
-    !paginas.has(nombre) &&
-    !/^(?:_astro\/[\w.-]+\.(?:css|js)|brand\/[\w.-]+\.(?:woff2|svg|png|txt)|Banner\.png|favicon\.(?:ico|svg)|robots\.txt|site\.webmanifest|sitemap\.xml)$/.test(
-      nombre,
-    )
-  )
-    throw Error("Archivo fuera de la publicación permitida: " + nombre);
   if (/\.(html|css|js)$/i.test(nombre)) {
-    if (nombre.endsWith(".html") && !paginas.delete(nombre)) throw Error("Página inesperada: " + nombre);
     if (
       /TALLER_UID|SUPABASE_STORAGE_SECRET|taller_privado|Entrar al taller de prueba|\/api\/(taller|trabajos)/.test(
         await readFile(archivo, "utf8"),
@@ -47,5 +54,4 @@ for (const ruta of await readdir(salida, { recursive: true, withFileTypes: true 
       throw Error("Referencia al taller en " + nombre);
   }
 }
-if (paginas.size) throw Error("Faltan páginas públicas");
 console.log("Portada, servicios y trabajos listos. Sin panel ni API privadas.");

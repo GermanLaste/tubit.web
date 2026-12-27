@@ -58,7 +58,7 @@ try {
     }));
     assert.equal(mediciones.ancho, width);
     assert.ok(mediciones.opciones.every((h) => h >= 44));
-    assert.deepEqual(mediciones.menu, [true, true, true], "Enlaces del menú a " + width + " px");
+    assert.deepEqual(mediciones.menu, Array(6).fill(true), "Enlaces del menú a " + width + " px");
     assert.deepEqual(mediciones.avisos, [], "Accesibilidad a " + width + " px");
     if (width === 1440 || width === 390) await capturar(width === 1440 ? "01-escritorio" : "01-celular");
   }

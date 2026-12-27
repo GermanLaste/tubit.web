@@ -1,0 +1,49 @@
+---
+import ServicioPublico from "../components/ServicioPublico.astro";
+---
+
+<ServicioPublico
+  ruta="/armado-de-pc"
+  nombre={["Armado de PC", "a medida"]}
+  icono="chip"
+  descripcion="Armado de PC a medida en Villa Adelina. Te ayudo a elegir componentes para trabajar, estudiar o jugar según tu presupuesto y las piezas que ya tenés."
+  introduccion="Contame para qué vas a usar tu nueva PC de escritorio y cuánto querés gastar. Te ayudo a elegir componentes compatibles y a decidir dónde conviene invertir."
+  pregunta="¿Para qué la vas a usar?"
+  motivos={[
+    {
+      titulo: "Trabajar o estudiar",
+      detalle: "Quiero una PC para las tareas de todos los días.",
+      mensaje: "Hola, TuBit. Quiero armar una PC para trabajar o estudiar. ¿Me ayudás a elegir los componentes?",
+      pista: "Sumá tu presupuesto y los programas que usás al mismo tiempo.",
+    },
+    {
+      titulo: "Jugar",
+      detalle: "Quiero armar una PC gamer.",
+      mensaje: "Hola, TuBit. Quiero armar una PC gamer a medida. ¿Podemos ver opciones según mi presupuesto?",
+      pista: "Agregá tus juegos favoritos y, si ya tenés monitor, el modelo o la resolución.",
+    },
+    {
+      titulo: "Diseñar o editar",
+      detalle: "Uso programas de diseño, foto o video.",
+      mensaje: "Hola, TuBit. Quiero una PC para diseño o edición. ¿Qué armado me recomendás?",
+      pista: "Contame qué programas usás, con qué tipo de archivos trabajás y cuánto querés invertir.",
+    },
+    {
+      titulo: "Tengo piezas para aprovechar",
+      detalle: "Quiero saber qué puedo reutilizar en el armado.",
+      mensaje: "Hola, TuBit. Ya tengo algunas piezas y quiero armar una PC. ¿Podemos revisar si son compatibles?",
+      pista: "Agregá los modelos que conozcas. También podés adjuntar fotos de las etiquetas en WhatsApp.",
+    },
+  ]}
+  pasos={[
+    "Definimos qué tareas o juegos te importan y si el presupuesto incluye monitor, teclado y mouse.",
+    "Revisamos las piezas que ya tenés y las opciones compatibles. Te explico qué cambia entre las alternativas.",
+    "Acordamos la configuración, el costo del armado y cómo coordinar la entrega en Villa Adelina.",
+  ]}
+  preguntas={[
+    ["¿Puedo pedir presupuesto sin saber de componentes?", "Sí. Un ejemplo de lo que hacés en un día normal y un monto aproximado me sirven para orientarte. Si compartís la computadora, sumá para qué la usan las demás personas."],
+    ["¿Qué datos sirven para elegir una PC gamer?", "Decime qué juegos querés usar y en qué monitor vas a jugar. Si todavía no lo elegiste, aclará si querés incluirlo en el presupuesto."],
+    ["¿Puedo usar el disco o la memoria que ya compré?", "Pasame los modelos para revisar compatibilidad con el resto de las piezas. Si el disco tiene archivos que querés conservar, avisame antes de traerlo y contame si ya hiciste una copia."],
+    ["¿Qué tengo que confirmar antes de encargar el armado?", "Pedime el detalle de componentes, qué piezas aportás vos, el costo del armado, el plazo y las condiciones de garantía. Así podés comparar opciones antes de comprar."],
+  ]}
+/>

@@ -1,0 +1,42 @@
+---
+import ServicioPublico from "../components/ServicioPublico.astro";
+---
+
+<ServicioPublico
+  ruta="/mantenimiento-de-pc"
+  nombre={["Mantenimiento", "de PC"]}
+  icono="fan"
+  descripcion="Mantenimiento de PC de escritorio en Villa Adelina, Zona Norte. Consultá por limpieza, ruido, temperatura o lentitud y pedí un presupuesto según el uso de tu equipo."
+  introduccion="Si tu PC de escritorio hace más ruido que antes, se calienta o tarda en responder, contame cuándo lo notás. Te ayudo a definir qué conviene revisar antes de ponerla a punto."
+  pregunta="¿Qué venís notando?"
+  motivos={[
+    {
+      titulo: "Quiero consultar por limpieza",
+      detalle: "Veo polvo o hace tiempo que no le hago mantenimiento.",
+      mensaje: "Hola, TuBit. Quiero poner a punto mi PC de escritorio. ¿Qué incluye el mantenimiento y cuánto cuesta?",
+      pista: "Si te acordás, agregá cuándo fue la última limpieza y dónde usás la PC.",
+    },
+    {
+      titulo: "Se calienta o hace ruido",
+      detalle: "Los ventiladores se escuchan más de lo habitual.",
+      mensaje: "Hola, TuBit. Quiero consultar por el ruido y la temperatura de mi PC. ¿Qué conviene revisar?",
+      pista: "Decime si pasa al encenderla, mientras jugás o después de varias horas de uso.",
+    },
+    {
+      titulo: "Mi computadora está lenta",
+      detalle: "Tarda al arrancar o al abrir programas.",
+      mensaje: "Hola, TuBit. Mi PC de escritorio está lenta. ¿Podemos ver si necesita mantenimiento?",
+      pista: "Contame si tarda en iniciar, en abrir algún programa o en responder cuando hacés varias cosas a la vez.",
+    },
+  ]}
+  pasos={[
+    "Me describís el uso diario de tu PC y qué cambió desde la última vez que funcionaba bien.",
+    "Si hace falta verla, acordamos cuándo traerla. Te explico qué abarca el mantenimiento en tu caso y cuánto cuesta.",
+    "Si aparece una falla que requiere reparación, te explico las opciones y te pido autorización antes de avanzar.",
+  ]}
+  preguntas={[
+    ["¿Cada cuánto conviene hacer mantenimiento?", "Depende de dónde está el gabinete, cuánto lo usás y cuánto polvo se junta. Si cambió el ruido o la temperatura, contame desde cuándo y cómo usás el equipo."],
+    ["¿Una limpieza alcanza si la PC está lenta?", "La lentitud puede tener varias causas. Para orientar la revisión sirve distinguir si tarda en arrancar, si se traba con un programa en particular o si pierde rendimiento a medida que pasa el día."],
+    ["¿Qué incluye el presupuesto?", "Antes de coordinar, consultame qué tareas corresponden a tu equipo, si la revisión tiene costo y en qué plazo podría estar listo. Si querés una limpieza puntual, mencionala al escribir."],
+  ]}
+/>

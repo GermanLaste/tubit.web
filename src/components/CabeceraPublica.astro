@@ -1,0 +1,53 @@
+---
+import Trazo from "./Trazo.astro";
+import { chat } from "../lib/seo-publico.js";
+
+const { portada = false, consulta = "/#servicios" } = Astro.props;
+const inicio = portada ? "" : "/";
+---
+<header>
+  <div class="wrap nav nav-publica">
+    <a class="brand" href="/" aria-label="TuBit Técnico, inicio">
+      <img src="/brand/marca.svg" width="43" height="43" alt=""/>TuBit <span>TÉCNICO</span>
+    </a>
+    <button class="menu-boton" type="button" aria-expanded="false" aria-controls="menu-publico" aria-label="Menú principal">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M2 5h20M2 12h20M2 19h20" />
+        <path d="M4 4l16 16M20 4L4 20" />
+      </svg>
+    </button>
+    <nav id="menu-publico" aria-label="Principal">
+      <a href={inicio + "#servicios"}>Servicios</a>
+      <a href="/trabajos/">Trabajos</a>
+      <a href={inicio + "#taller"}>El taller</a>
+      <a href={inicio + "#opiniones"}>Opiniones</a>
+      <a href={inicio + "#preguntas"}>Preguntas</a>
+      <a href="/contacto/">Contacto</a>
+    </nav>
+    {portada ? (
+      <a class="head-chat" href={chat}><Trazo name="chat" size={19} />WhatsApp</a>
+    ) : (
+      <a class="head-chat" href={consulta}>Consultar</a>
+    )}
+  </div>
+</header>
+<script>
+  const boton = document.querySelector<HTMLButtonElement>(".menu-boton")!;
+  const menu = document.querySelector<HTMLElement>("#menu-publico")!;
+  const abierto = () => boton.getAttribute("aria-expanded") === "true";
+  const cerrar = () => boton.setAttribute("aria-expanded", "false");
+  boton.addEventListener("click", () => boton.setAttribute("aria-expanded", String(!abierto())));
+  document.addEventListener("keydown", (event) => {
+    if (abierto() && event.key === "Escape") {
+      cerrar();
+      boton.focus();
+    }
+  });
+  document.addEventListener("click", (event) => {
+    if (!boton.contains(event.target as Node)) cerrar();
+  });
+  document.addEventListener("focusin", ({ target }) => {
+    if (target !== boton && !menu.contains(target as Node)) cerrar();
+  });
+  window.addEventListener("pageshow", cerrar);
+</script>

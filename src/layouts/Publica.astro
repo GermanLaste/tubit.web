@@ -1,0 +1,63 @@
+---
+import CabeceraPublica from "../components/CabeceraPublica.astro";
+import PiePublico from "../components/PiePublico.astro";
+import MetricasPublicas from "../components/MetricasPublicas.astro";
+import { origenPublico, negocio } from "../lib/seo-publico.js";
+import "../styles/tubit.css";
+interface Props {
+  titulo: string;
+  descripcion: string;
+  ruta: string;
+  servicio?: string;
+  noindex?: boolean;
+}
+const { titulo, descripcion, ruta, servicio, noindex = false } = Astro.props;
+const url = origenPublico + ruta.replace(/\/$/, "") + "/";
+const tipo = ruta === "/contacto" ? "ContactPage" : ruta === "/trabajos" ? "CollectionPage" : "WebPage";
+const datos = {
+  "@context": "https://schema.org", "@type": tipo, url, name: titulo, description: descripcion,
+  inLanguage: "es-AR",
+  isPartOf: { "@id": origenPublico + "/#sitio" },
+  mainEntity: servicio ? { "@type": "Service", name: servicio, url, provider: negocio,
+    areaServed: negocio.areaServed } : negocio,
+  breadcrumb: { "@type": "BreadcrumbList", itemListElement: [
+    { "@type": "ListItem", position: 1, name: "TuBit Técnico", item: origenPublico + "/" },
+    { "@type": "ListItem", position: 2, name: servicio ?? (ruta === "/contacto" ? "Contacto" : "Trabajos realizados"), item: url }
+  ] }
+};
+---
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo}</title>
+    <meta name="description" content={descripcion} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={url} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_AR" />
+    <meta property="og:site_name" content="TuBit Técnico" />
+    <meta property="og:url" content={url} />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={descripcion} />
+    <meta property="og:image" content={origenPublico + "/brand/compartir.png"} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="TuBit Técnico, servicio técnico de PC en Villa Adelina" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#06282b" />
+    <link rel="icon" href="/brand/marca.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/brand/icono-192.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="preload" href="/brand/titulo.woff2" as="font" type="font/woff2" crossorigin />
+    {!noindex && <script type="application/ld+json" set:html={JSON.stringify(datos)} />}
+  </head>
+  <body>
+    <a class="skip" href="#principal">Saltar al contenido</a>
+    <CabeceraPublica consulta={servicio ? "#consulta" : "/#servicios"} />
+    <main id="principal"><slot /></main>
+    <PiePublico />
+    <MetricasPublicas pagina={ruta.slice(1)} />
+  </body>
+</html>
