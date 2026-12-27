@@ -11,6 +11,76 @@ import {
   Usb,
   Activity,
   MonitorX,
+  ScanSearch,
+  Brush,
+  ArrowLeftRight,
+  MemoryStick,
+  HardDriveDownload,
+  ThermometerSun,
+  CopyPlus,
+  DatabaseBackup,
+  AppWindow,
+  MonitorCog,
+  FilePlus2,
+  Settings2,
+  ShieldCheck,
+  Gauge,
+  FileSearch,
+  FolderSync,
+  BatteryPlus,
+  MonitorSmartphone,
+  Keyboard,
+  Laptop,
+  PlugZap,
+  Fan,
+  Droplets,
+  Cable as IconoCable,
+  Boxes,
+  Zap,
+  MonitorSpeaker,
+  Cpu,
+  CircuitBoard,
+  PcCase,
+  HardDriveUpload,
+  SearchCheck,
+  Disc3,
+  Wifi,
+  Smartphone,
+  Fingerprint,
+  SquareStack,
+  Aperture,
+  ShieldPlus,
+  Paintbrush,
+  SmartphoneCharging,
+  Power,
+  Volume2,
+  Speaker,
+  Ear,
+  Mic,
+  Camera,
+  Vibrate,
+  Signal,
+  Contact,
+  MessageCircle,
+  RotateCcw,
+  Headphones,
+  Unplug,
+  BatteryLow,
+  KeyboardOff,
+  TouchpadOff,
+  Database,
+  CardSim,
+  SignalZero,
+  PhoneOff,
+  MicOff,
+  CameraOff,
+  BatteryWarning,
+  BatteryCharging,
+  BluetoothOff,
+  BriefcaseBusiness,
+  BatteryFull,
+  Package,
+  PenTool,
 } from "lucide-react";
 
 // Ilustraciones de la botonera. Un solo juego de materiales para todo el catálogo.
@@ -362,10 +432,169 @@ function Accesorio({ tipo }) {
     </g>
   );
 }
-export default function Hardware({ tipo }) {
+const pictogramas = {
+  diagnostico: ScanSearch,
+  limpieza: Brush,
+  cambiarDisco: ArrowLeftRight,
+  ram: MemoryStick,
+  ssd: HardDriveDownload,
+  pasta: ThermometerSun,
+  clonar: CopyPlus,
+  backup: DatabaseBackup,
+  windows: AppWindow,
+  repararSO: MonitorCog,
+  apps: FilePlus2,
+  drivers: Settings2,
+  virus: ShieldCheck,
+  optimizar: Gauge,
+  recuperar: FileSearch,
+  migrar: FolderSync,
+  bateria: BatteryPlus,
+  display: MonitorSmartphone,
+  cambiarTeclado: Keyboard,
+  bisagras: Laptop,
+  pin: PlugZap,
+  cooler: Fan,
+  derrame: Droplets,
+  flex: IconoCable,
+  armado: Boxes,
+  psu: Zap,
+  gpu: MonitorSpeaker,
+  cpu: Cpu,
+  mother: CircuitBoard,
+  gabinete: PcCase,
+  segundo: HardDriveUpload,
+  cambiarRam: MemoryStick,
+  testRam: SearchCheck,
+  testDisco: Disc3,
+  temperatura: ThermometerSun,
+  configRed: Wifi,
+  moduloCel: Smartphone,
+  tactil: Fingerprint,
+  tapa: SquareStack,
+  lente: Aperture,
+  templado: ShieldPlus,
+  puerto: Paintbrush,
+  subplaca: SmartphoneCharging,
+  boton: Power,
+  volumen: Volume2,
+  parlante: Speaker,
+  interno: Ear,
+  micro: Mic,
+  frontal: Camera,
+  trasera: Aperture,
+  vibrador: Vibrate,
+  senal: Signal,
+  contactos: Contact,
+  whatsapp: MessageCircle,
+  nuevo: Settings2,
+  update: RefreshCw,
+  reset: RotateCcw,
+  rejillaAudio: AudioLines,
+  placaBase: CircuitBoard,
+  jack: Headphones,
+  nocarga: Unplug,
+  autonomia: BatteryLow,
+  rota: MonitorX,
+  bisagra: Laptop,
+  teclas: KeyboardOff,
+  touch: TouchpadOff,
+  liquido: Droplets,
+  espacio: Database,
+  sinTouch: Fingerprint,
+  logoFijo: RefreshCw,
+  sim: CardSim,
+  sinRed: SignalZero,
+  llamada: PhoneOff,
+  sinMic: MicOff,
+  sinCam: CameraOff,
+  hinchada: BatteryWarning,
+  interCarga: BatteryCharging,
+  bluetooth: BluetoothOff,
+  sinBoton: PowerOff,
+  sinVibrar: Vibrate,
+  funda: BriefcaseBusiness,
+  extra: BatteryFull,
+  repuestoDisco: HardDrive,
+  modulo: MemoryStick,
+  placa: CircuitBoard,
+  caja: Package,
+  usbC: IconoCable,
+  lightning: Zap,
+  microUsb: Usb,
+  protector: ShieldCheck,
+  bandeja: SquareStack,
+  chipSim: CardSim,
+  microsd: Database,
+  lapiz: PenTool,
+  film: ShieldPlus,
+  otg: Usb,
+};
+
+function Portatil({ tipo }) {
+  const gamer = tipo === "notegamer", claro = tipo === "macbook";
+  return (
+    <g transform="translate(13 16) rotate(-6 70 52)">
+      <path d="M19 1h108a5 5 0 0 1 5 5v66H14V6a5 5 0 0 1 5-5" fill="url(#metal)" />
+      <rect x="15" y="3" width="115" height="68" rx="4" fill="#122024" />
+      <rect x="20" y="8" width="105" height="57" rx="1" fill="url(#vidrio)" />
+      <circle cx="72" cy="5" r="1.2" fill="#83998e" />
+      <path d="M20 55 63 21 90 45 125 13V65H20Z" fill={gamer ? "url(#luz)" : "url(#lima)"} opacity=".83"/>
+      <path d="M20 65 54 42 75 57 106 34 125 52V65Z" fill="#133e42" opacity=".78"/>
+      <path d="M14 71h118l-13 30H-6v-5Z" fill="url(#metal)" />
+      <path d="M14 71h118l-13 25H-6Z" fill={claro ? "url(#blanco)" : "url(#aluminio)"}/>
+      <g transform="matrix(1 0 -.65 1 21 74)">
+        <rect width="102" height="13" rx="2" fill="#13272a"/>
+        <path d="M2 4h98M2 9h98" stroke={gamer ? "#8effec" : "#73898b"} strokeWidth="2" strokeDasharray="6 2"/>
+        <rect x="39" y="15" width="26" height="6" rx="1" fill="#8a999b"/>
+      </g>
+    </g>
+  );
+}
+function Movil({ tipo }) {
+  const tableta = tipo === "tablet" || tipo === "ipad";
+  const ancho = tableta ? 82 : 54;
+  const claro = tipo === "iphone" || tipo === "ipad";
+  return (
+    <g transform={`translate(80 63) rotate(${claro ? 13 : -13}) skewX(-6) translate(${-ancho/2} -53)`}>
+      <rect x="3" y="3" width={ancho} height="106" rx="9" fill="url(#metal)" />
+      <rect width={ancho} height="106" rx="9" fill="#102429" stroke={claro?"#b5b9bc":"#527076"} strokeWidth="2" />
+      <rect x="4" y="4" width={ancho-8} height="98" rx="6" fill="url(#vidrio)" />
+      <svg x="4" y="4" width={ancho-8} height="98" viewBox="0 0 48 98" preserveAspectRatio="none">
+        <path d="M0 22Q34 4 48 48V87Q30 47 0 66Z" fill={claro?"url(#luz)":"url(#lima)"}/>
+        <path d="M0 35Q39 29 48 74V94Q33 50 0 72Z" fill="#007b76" opacity=".82"/>
+      </svg>
+      <rect x={ancho/2-(claro?9:2)} y="6" width={claro?18:4} height="4" rx="2" fill="#051419"/>
+      <rect x={ancho/2-9} y="97" width="18" height="2" rx="1" fill="white"/>
+      <path d={`M${ancho+3} 22v14m0 5v9`} stroke="#5b6e70" strokeWidth="2"/>
+    </g>
+  );
+}
+function Pieza({ Icono, categoria }) {
+  const servicio = categoria === "servicio";
+  const acento = servicio ? "url(#lima)" : categoria === "falla" ? "#ffbf80" : "#91e2ed";
+  return (
+    <g transform="translate(80 62) rotate(-10) skewX(4)">
+      <rect x="-42" y="-35" width="88" height="83" rx="14" fill="url(#metal)" />
+      <rect x="-43" y="-42" width="88" height="84" rx="13" fill="url(#frente)" stroke="#546768" />
+      <rect x="-36" y="-35" width="74" height="70" rx="9" fill="url(#vidrio)" stroke="#607578"/>
+      <path d="M-42-17v-13q0-11 11-11h15M44 19v11q0 11-11 11H19" fill="none" stroke={acento} strokeWidth="3"/>
+      <Icono x="-23" y="-24" size={49} color={servicio?"#ceff47":acento} strokeWidth={1.7} />
+      <path d="M-15 46h30" stroke="#a6bcb8" strokeWidth="2" strokeDasharray="3 3"/>
+    </g>
+  );
+}
+
+export default function Hardware({ tipo, categoria }) {
+  const Icono = pictogramas[tipo];
   return (
     <svg viewBox="0 0 160 130" className="hardware" aria-hidden="true">
       <ellipse cx="80" cy={tipo === "teclado" ? 99 : 106} rx="69" ry="17" fill="url(#sombra)" />
+      {Icono && <Pieza Icono={Icono} categoria={categoria} />}
+      {["notebook", "notegamer", "macbook"].includes(tipo) && <Portatil tipo={tipo} />}
+      {["android", "iphone", "tablet", "ipad"].includes(tipo) && <Movil tipo={tipo} />}
+      {tipo === "aio" && <Monitor tipo="pantalla" />}
+      {["cargador", "tipoC"].includes(tipo) && <Accesorio tipo="fuente" />}
       {tipo === "pc" && <Torre />}
       {tipo === "gamer" && <Torre gamer />}
       {tipo === "mini" && <Mini />}

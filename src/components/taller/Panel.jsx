@@ -603,7 +603,7 @@ function Ficha({
         <div hidden={tab !== "Seguimiento"}>
           <dl className="datosFicha">
             <div>
-              <dt>Falla declarada</dt>
+              <dt>Falla o pedido</dt>
               <dd>{d.falla}</dd>
             </div>
             <div>

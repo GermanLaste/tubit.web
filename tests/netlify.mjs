@@ -198,6 +198,8 @@ if (process.argv.includes("--navegador")) {
       await page.getByRole('link',{name:'Sign in'}).click();
       await page.waitForURL(origin+'/admin');
       await page.getByText('Mostrador',{exact:true}).first().waitFor({timeout:10000});
+      await page.getByRole('button',{name:'Desde WhatsApp',exact:true}).waitFor({timeout:10000});
+      assert.equal(await page.locator('.producto').count(),142);
       const cookies=await ctx.cookies();
       assert.ok(cookies.some(c=>c.name==='__Host-taller'&&c.secure&&c.httpOnly&&c.sameSite==='Strict'));
       assert.ok(cookies.every(c=>c.name!=='__Host-taller-enlace'));

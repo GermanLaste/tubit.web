@@ -40,10 +40,10 @@ try {
   await campo("Cliente").fill("Cliente de ejemplo");
   await campo("Equipo").fill("PC de escritorio · Gabinete negro");
   await boton("Solo diagnóstico").click();
-  assert.equal(await campo("Falla declarada").inputValue(), "Solo diagnóstico");
-  await campo("Falla declarada").fill("Solo diagnóstico, se apaga al jugar");
+  assert.equal(await campo("Falla o pedido").inputValue(), "Solo diagnóstico");
+  await campo("Falla o pedido").fill("Solo diagnóstico, se apaga al jugar");
   await boton("Solo diagnóstico").click();
-  assert.equal(await campo("Falla declarada").inputValue(), "se apaga al jugar");
+  assert.equal(await campo("Falla o pedido").inputValue(), "se apaga al jugar");
   await boton("Solo diagnóstico").click();
   await shot(p, "solo-diagnostico", 390);
   await boton("Confirmar e imprimir").click();

@@ -34,7 +34,7 @@ const volver = async () => {
 const completar = async (i, largo = false) => {
   await label("Cliente").fill(ejemplo + " " + i);
   await label("Equipo").fill("PC de prueba " + i);
-  await label("Falla declarada").fill(
+  await label("Falla o pedido").fill(
     largo
       ? "El equipo se apaga cuando abro un programa y vuelve a iniciar. ".repeat(12) + "FINDEPRUEBA"
       : "No da video",
@@ -133,10 +133,10 @@ try {
   assert.equal(await p.getByLabel(/Teléfono/).inputValue(), "0000001234");
   await p.getByRole("combobox", { name: "Equipos anteriores" }).selectOption("PC de prueba 0");
   assert.equal(await label("Equipo").inputValue(), "PC de prueba 0");
-  assert.equal(await label("Falla declarada").inputValue(), "");
+  assert.equal(await label("Falla o pedido").inputValue(), "");
   assert.equal(await label("Costo de revisión en ARS").inputValue(), "");
   await label("Equipo").fill("PC blanca");
-  await label("Falla declarada").fill("No inicia");
+  await label("Falla o pedido").fill("No inicia");
   await btn("Confirmar e imprimir").click();
   await titulo("Constancia");
   await p.waitForFunction(() => window.impresiones > 0);

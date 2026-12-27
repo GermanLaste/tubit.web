@@ -27,7 +27,7 @@ try {
   await page.goto("/admin");
   await boton("Entrar al taller de prueba").click();
   await boton("PC gamer").waitFor({ timeout: 15000 });
-  assert.equal(await page.locator(".producto").count(), 36);
+  assert.equal(await page.locator(".producto").count(), 142);
   await boton("Favorito · PC gamer").click();
   await boton("Favorito · Se reinicia").click();
   await boton("Favorito · Pendrive").click();
@@ -35,7 +35,7 @@ try {
   await boton("Favoritos").click();
   assert.equal(await page.locator(".producto").count(), 3);
   assert.equal(await campo("Equipo").inputValue(), "");
-  assert.equal(await campo("Falla declarada").inputValue(), "");
+  assert.equal(await campo("Falla o pedido").inputValue(), "");
   await captura("favoritos", 390);
   await boton("Todo").click();
   await campo("Buscar en el catálogo").fill("se tilda");
@@ -44,7 +44,7 @@ try {
   await boton("No enciende").waitFor();
   await campo("Buscar en el catálogo").fill("");
   await boton("Accesorios").click();
-  assert.equal(await page.locator(".producto").count(), 12);
+  assert.equal(await page.locator(".producto").count(), 30);
   await captura("accesorios", 360);
   await boton("Todo").click();
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -65,20 +65,20 @@ try {
     }
   }
   await boton("Equipos").click();
-  assert.equal(await page.locator(".producto").count(), 8);
+  assert.equal(await page.locator(".producto").count(), 16);
   await boton("PC gamer").focus();
   await page.keyboard.press("Space");
   assert.equal(await campo("Equipo").inputValue(), "PC gamer");
   await boton("Fallas").click();
-  assert.equal(await page.locator(".producto").count(), 16);
+  assert.equal(await page.locator(".producto").count(), 36);
   await captura("fallas", 1440);
   await boton("Sin imagen").click();
   await boton("No enciende").click();
   await boton("No enciende").click();
-  assert.equal(await campo("Falla declarada").inputValue(), "Sin imagen");
+  assert.equal(await campo("Falla o pedido").inputValue(), "Sin imagen");
   await boton("Todo").click();
   await campo("Buscar en el catálogo").fill("cable");
-  assert.equal(await page.locator(".producto").count(), 3);
+  assert.equal(await page.locator(".producto").count(), 6);
   await boton("Cable HDMI").click();
   await boton("Todo").click();
   await boton("Teclado").click();
@@ -91,7 +91,7 @@ try {
   await boton("Cable HDMI").click();
   await boton("Teclado").click();
   await campo("Cliente").fill("Ejemplo ficticio");
-  await campo("Falla declarada").fill("Sin imagen, incluso al reiniciar");
+  await campo("Falla o pedido").fill("Sin imagen, incluso al reiniciar");
   assert.equal(await campo("Accesorios").inputValue(), "Cable HDMI, Teclado");
   await campo("Costo de revisión en ARS").fill("0");
   await campo("Costo de revisión en ARS").blur();
@@ -103,7 +103,7 @@ try {
   await boton("Mostrador").click();
   await boton("Recibir equipo").click();
   assert.equal(await campo("Cliente").inputValue(), "Ejemplo ficticio");
-  assert.equal(await campo("Falla declarada").inputValue(), "Sin imagen, incluso al reiniciar");
+  assert.equal(await campo("Falla o pedido").inputValue(), "Sin imagen, incluso al reiniciar");
   await captura("detalle", 390);
   await page.locator("summary").first().click();
   await boton("Rayones").click();

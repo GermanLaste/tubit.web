@@ -11,7 +11,7 @@ function paginas(doc) {
     ["Accesorios", doc.accesorios],
     ["Daños visibles", doc.danos],
     ["Enciende", doc.enciende],
-    ["Falla declarada", doc.falla],
+    ["Falla o pedido", doc.falla],
     [
       "Revisión",
       doc.costo == null
@@ -24,7 +24,7 @@ function paginas(doc) {
   const anexos = [];
   const base = filas.map(([key, value]) => {
     const texto = Array.from((value || faltante).replace(/\s+/g, " "));
-    const limite = key === "Falla declarada" ? 150 : 70;
+    const limite = key === "Falla o pedido" ? 150 : 70;
     if (texto.length <= limite) return [key, texto.join("")];
     const n = anexos.length + 1;
     while (texto.length) {

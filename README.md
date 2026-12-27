@@ -61,11 +61,22 @@ Dejá la terminal abierta. Entrá a [la portada](http://127.0.0.1:4330/), [el pa
 
 ## Atajos del mostrador
 
-- Hay 8 opciones de equipo, 16 fallas y 12 opciones de accesorios. Probá buscar «no prende», «se tilda» o «sin video». Tocá la estrella en una tarjeta para guardarla y la estrella junto al buscador para ver tus favoritos. Se guardan sólo los identificadores del catálogo en ese navegador.
+- Hay 16 equipos, 60 servicios, 36 fallas y 30 accesorios. Filtrá por equipo y rubro o buscá «agregar RAM», «macbook disco», «iPhone pantalla» o «no prende». Las opciones de celulares son internas y no cambian los servicios ofrecidos en la web pública.
+- Con **Por fila** podés ajustar la cantidad de tarjetas hasta donde permita el ancho disponible. Tocá la estrella en una tarjeta para guardarla y la del buscador para ver tus favoritos. El navegador recuerda esas preferencias sin datos del cliente.
+- Los servicios solicitados y las fallas se combinan en **Falla o pedido**. Siempre podés editarlo. El diagnóstico del técnico va por separado.
 - Al vincular a un cliente existente podés elegir entre sus últimas ocho descripciones distintas de equipos. Se usa el identificador del cliente. El folio ayuda a ubicarlas y la elección sólo completa el campo Equipo. Confirmá con el cliente que sea la misma PC.
 - En **Estado, archivos y contacto** combiná daños y carpetas, y elegí hoy, mañana o dentro de tres días según el calendario de Buenos Aires. La fecha no envía recordatorios ni mensajes. Elegir una falla no confirma que hayas probado el equipo.
 
 Las [ideas para próximas mejoras](docs/ideas-mostrador.md) están separadas de las funciones disponibles.
+
+## Preparar una orden desde WhatsApp
+
+1. En Mostrador tocá **WhatsApp** y **Copiar prompt**. Pegalo en ChatGPT. Sólo contiene instrucciones y opciones del catálogo.
+2. Cuando te lo pida, pegá en ChatGPT los mensajes necesarios sobre un solo equipo. Quitá nombres, teléfonos, direcciones, contraseñas y cualquier dato sensible antes de compartirlos.
+3. Volvé a TuBit y pegá el JSON o abrí el archivo `.json`. Tocá **Revisar sugerencias**. Compará las frases con el chat y desmarcá lo incorrecto. Si hay un reemplazo de equipo o una contradicción con «Ninguno», queda desmarcado hasta que lo elijas.
+4. Tocá **Aplicar a la orden** y corregí o agregá lo que falte. Completá cliente, teléfono y costo a mano. Revisá la constancia antes de confirmar. El detalle se incluye en el papel. Las citas y las dudas no se guardan.
+
+TuBit procesa la respuesta en el navegador, sin llamadas a ChatGPT. Las pruebas usan respuestas ficticias y no miden la precisión de un modelo real.
 
 ## Repartí el trabajo en la demo local
 
@@ -130,6 +141,9 @@ En una terminal aparte ejecutá desde la raíz lo siguiente. Los ensayos del nav
 npm test
 node tests/portada.mjs
 node tests/mostrador.mjs
+node tests/catalogo.mjs
+node --test tests/whatsapp.test.mjs
+node tests/desde-whatsapp.mjs
 node tests/equipo.mjs
 node tests/informe.mjs
 node tests/recepcion.mjs

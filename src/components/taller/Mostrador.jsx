@@ -6,6 +6,9 @@ import {
   ChevronDown,
   ClipboardList,
   LayoutGrid,
+  MessageCircle,
+  Wrench,
+  Columns3,
   Monitor,
   Cable,
   TriangleAlert,
@@ -24,10 +27,15 @@ import {
   ClipboardCheck,
 } from "lucide-react";
 import Hardware, { Materiales } from "./Hardware.jsx";
+import DesdeWhatsApp from "./DesdeWhatsApp.jsx";
 import { coincide, hoy } from "./util.js";
 import {
   opciones,
   elegido,
+  familias,
+  rubrosPara,
+  campoOpcion,
+  alternarMotivo,
   textoOpcion,
   buscarOpciones,
   alternar,
@@ -39,9 +47,19 @@ import {
 const tipos = [
   ["todo", "Todo", LayoutGrid],
   ["equipo", "Equipos", Monitor],
+  ["servicio", "Servicios", Wrench],
   ["falla", "Fallas", TriangleAlert],
   ["accesorios", "Accesorios", Cable],
 ];
+const claveFila = "tubit.mostrador.porFila.v1";
+function leerFila() {
+  try {
+    const n = Number(localStorage.getItem(claveFila));
+    return Number.isInteger(n) && n >= 2 && n <= 8 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
 export default function Mostrador({
   d,
   set,
@@ -58,11 +76,41 @@ export default function Mostrador({
     [q, buscar] = useState(""),
     [detalle, mostrar] = useState(esBorrador);
   const [mensaje, avisar] = useState("");
+  const [chat, abrirChat] = useState(false);
   const orden = useRef(),
     verOrden = useRef();
   const [favoritos, marcar] = useState(leerFavoritos);
   const [avisoLocal, informar] = useState("");
-  const opcionesVisibles = buscarOpciones(categoria, q, favoritos);
+  const [familia, cambiarFamilia] = useState("");
+  const [rubro, cambiarRubro] = useState("");
+  const [preferencia, elegirFila] = useState(leerFila);
+  const [maximo, limitar] = useState(2);
+  const catalogo = useRef();
+  useEffect(() => {
+    const observador = new ResizeObserver(([caja]) => {
+      const ancho = caja.contentRect.width;
+      if (ancho) limitar(Math.max(2, Math.min(8, Math.floor((ancho + 6) / 110))));
+    });
+    observador.observe(catalogo.current);
+    return () => observador.disconnect();
+  }, []);
+  const columnas = Math.min(preferencia, maximo);
+  function porFila(n) {
+    elegirFila(n);
+    try {
+      localStorage.setItem(claveFila, String(n));
+    } catch {
+      informar("La cantidad por fila se mantiene hasta salir del mostrador.");
+    }
+  }
+  const opcionesVisibles = buscarOpciones(categoria, q, favoritos, familia, rubro);
+  function volverArriba() {
+    if (window.scrollY > 80) window.scrollTo(0, 0);
+  }
+  function restablecer() {
+    cambiarFamilia("");
+    abrirCategoria("todo");
+  }
   function favorito(id) {
     const ids = favoritos.includes(id) ? favoritos.filter((x) => x !== id) : [...favoritos, id];
     marcar(ids);
@@ -73,7 +121,8 @@ export default function Mostrador({
   function abrirCategoria(key) {
     buscar("");
     filtrar(key);
-    if (window.scrollY > 80) window.scrollTo(0, 0);
+    cambiarRubro("");
+    volverArriba();
   }
   const seleccion = opciones.filter((o) => elegido(d, o));
   useEffect(() => {
@@ -82,7 +131,7 @@ export default function Mostrador({
       verOrden.current.focus({ preventScroll: true });
   }, [detalle]);
   function sumar(opcion) {
-    const [k, t] = opcion,
+    const k = campoOpcion(opcion), t = opcion[1],
       quitar = elegido(d, opcion);
     const texto = textoOpcion(opcion);
     if (
@@ -92,8 +141,10 @@ export default function Mostrador({
       !confirm("¿Quitás los accesorios anotados y confirmás que no trajo ninguno?")
     )
       return;
-    const valor = k === "equipo" ? (quitar ? "" : elegirEquipo(d.equipo, texto)) : alternar(d[k], texto);
+    const valor = k === "equipo" ? (quitar ? "" : elegirEquipo(d.equipo, texto)) : alternarMotivo(d[k], opcion);
     if (valor === d[k]) return;
+    if (k === "equipo" && quitar && d.equipo !== texto &&
+      !confirm("¿Quitás el equipo con el modelo que anotaste?")) return;
     if (valor.length > (k === "falla" ? 3000 : 500)) {
       avisar("No queda espacio en el campo. Revisá la orden.");
       return;
@@ -103,7 +154,15 @@ export default function Mostrador({
   }
   return (
     <div className={"mostrador" + (detalle ? " mostrando" : "")}>
-      <section className="catalogo">
+      {chat && <DesdeWhatsApp orden={d} cerrar={() => abrirChat(false)} aceptar={(nueva) => {
+        abrirChat(false);
+        restablecer();
+        set(nueva);
+        mostrar(true);
+        avisar("Sugerencias aplicadas. Revisá la orden antes de guardarla.");
+        requestAnimationFrame(() => orden.current?.focus());
+      }} />}
+      <section className="catalogo" ref={catalogo}>
         <Materiales />
         <div className="encabezado">
           <h1 tabIndex={-1}>Mostrador</h1>
@@ -112,11 +171,21 @@ export default function Mostrador({
               <Search size={18} />
               <input
                 type="search"
-                placeholder="Buscar en el catálogo"
+                placeholder="Buscar…"
                 aria-label="Buscar en el catálogo"
                 value={q}
                 onChange={(e) => buscar(e.target.value)}
               />
+            </label>
+            <label className="porFila">
+              <Columns3 size={16} aria-hidden="true" />
+              <span>Por fila</span>
+              <select aria-label="Tarjetas por fila" value={columnas} onChange={(e) => porFila(Number(e.target.value))}>
+                <option value={0}>Auto</option>
+                {Array.from({ length: maximo - 1 }, (_, i) => (
+                  <option key={i} value={i + 2}>{i + 2}</option>
+                ))}
+              </select>
             </label>
             <button
               className="soloFavoritos"
@@ -137,6 +206,32 @@ export default function Mostrador({
             </button>
           ))}
         </div>
+        <div className="refinar">
+          <select aria-label="Tipo de equipo" value={familia} onChange={(e) => {
+            cambiarFamilia(e.target.value);
+            cambiarRubro("");
+            volverArriba();
+          }}>
+            <option value="">Todo equipo</option>
+            {Object.entries(familias).map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
+          </select>
+          {(categoria === "servicio" || categoria === "todo") && (
+            <select aria-label="Rubro de servicio" value={rubro} onChange={(e) => {
+              cambiarRubro(e.target.value);
+              if (e.target.value) filtrar("servicio");
+              volverArriba();
+            }}>
+              <option value="">Todo rubro</option>
+              {rubrosPara(familia).map((r) => <option key={r}>{r}</option>)}
+            </select>
+          )}
+          <span className="cantidad" role="status">{opcionesVisibles.length}<span> opciones</span></span>
+          {(q || rubro || familia || categoria !== "todo") && (
+            <button className="reiniciar" aria-label="Limpiar filtros" title="Limpiar filtros" onClick={restablecer}>
+              <X size={17} />
+            </button>
+          )}
+        </div>
         {avisoLocal && <p role="status">{avisoLocal}</p>}
         <button
           className="saltarOrden"
@@ -147,7 +242,8 @@ export default function Mostrador({
         >
           Ir a la orden
         </button>
-        <div className="productos">
+        <div className={"productos" + (columnas ? " ajustada" : "")}
+          style={columnas ? { "--columnas": columnas } : undefined}>
           {opcionesVisibles.map((op) => {
             const [k, t, id] = op,
               activo = elegido(d, op);
@@ -155,7 +251,7 @@ export default function Mostrador({
               <div key={id} className="tarjeta">
                 <button className={"producto " + k} aria-pressed={activo} onClick={() => sumar(op)}>
                   <span className="ilustracion">
-                    <Hardware tipo={id} />
+                    <Hardware tipo={id} categoria={k} />
                   </span>
                   <span className="nombre">
                     {t}
@@ -185,12 +281,7 @@ export default function Mostrador({
             ) : (
               <h2>Sin coincidencias</h2>
             )}
-            <button
-              onClick={() => {
-                filtrar("todo");
-                buscar("");
-              }}
-            >
+            <button onClick={restablecer}>
               Ver todo
             </button>
           </div>
@@ -200,11 +291,16 @@ export default function Mostrador({
         </div>
         <div className="movil bandeja">
           {!!seleccion.length && <p>{seleccion.map(([, texto]) => texto).join(" · ")}</p>}
+          <div className="accionesMovil">
+          <button className="botonChat" disabled={ocupado} aria-label="Desde WhatsApp" onClick={() => abrirChat(true)}>
+            <MessageCircle size={18}/> WhatsApp
+          </button>
           <button ref={verOrden} className="principal" onClick={() => mostrar(true)}>
             <ClipboardList size={20} />
             Recibir equipo {!!seleccion.length && <span aria-hidden="true">{seleccion.length}</span>}
             <ChevronRight size={19} />
           </button>
+          </div>
         </div>
       </section>
       <aside className="resumen" aria-label="Orden en curso">
@@ -216,7 +312,9 @@ export default function Mostrador({
           >
             <ArrowLeft size={20} />
           </button>
-          <ClipboardList size={22} className="escritorio" />
+          <button className="botonChat" disabled={ocupado} aria-label="Desde WhatsApp" onClick={() => abrirChat(true)}>
+            <MessageCircle size={17}/> WhatsApp
+          </button>
           <button
             className="limpiar"
             aria-label="Vaciar orden"
@@ -417,28 +515,28 @@ function Detalle({ d, set, clientes, guardar, ocupado, consultar }) {
             {...campo("equipo", 280)}
             required
             pattern=".*\S.*"
-            placeholder="Elegí una PC o escribí el modelo"
+            placeholder="Elegí un equipo o escribí el modelo"
           />
         </label>
         <div>
           <div className="pedidoIngreso">
-            <label htmlFor="falla">Falla declarada</label>
-            <button
+            <label htmlFor="falla">Falla o pedido</label>
+            {!opciones.some((o) => o[0] === "servicio" && elegido(d, o)) && <button
               type="button"
               aria-pressed={elegido(d, ["falla", "Solo diagnóstico"])}
               onClick={() => agregar("falla", "Solo diagnóstico")}
             >
               <ClipboardCheck size={16} />
               Solo diagnóstico
-            </button>
+            </button>}
           </div>
           <textarea
             id="falla"
-            aria-label="Falla declarada"
+            aria-label="Falla o pedido"
             {...campo("falla", 3000)}
             rows="2"
             required
-            placeholder="Elegí una falla, escribí o dictá"
+            placeholder="Elegí un servicio o una falla, escribí o dictá"
           />
         </div>
         <label>
@@ -479,6 +577,11 @@ function Detalle({ d, set, clientes, guardar, ocupado, consultar }) {
                 "Vidrio roto",
                 "Puerto dañado",
                 "Faltan tornillos",
+                "Pantalla rajada",
+                "Bisagra rota",
+                "Tapa trasera rota",
+                "Marco doblado",
+                "Señales de humedad",
               ],
             ],
             [
@@ -493,6 +596,9 @@ function Detalle({ d, set, clientes, guardar, ocupado, consultar }) {
                 "Videos",
                 "Proyectos",
                 "Todo el disco",
+                "Contactos",
+                "Chats de WhatsApp",
+                "Notas",
               ],
             ],
           ].map(([key, n, op]) => (

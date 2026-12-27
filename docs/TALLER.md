@@ -22,7 +22,16 @@ Pruebas de salida: foto privada inaccesible sin sesión, URL expirada, borrador 
 Catálogo reutilizable, opciones de presupuesto versionadas con vigencia, repuestos, mano de obra, plazo y condiciones. Separar costo, precio y margen. Calcular en centavos, nunca con IA. Aprobación vinculada a versión y evidencia, adicionales con nueva aprobación. Pruebas antes/después, entrega, garantías, señas, pagos, saldos y devoluciones auditadas. Plantillas de WhatsApp editables sin envío automático. Seguimiento opcional con token aleatorio revocable y vencimiento. Revisar Ley 24.240 arts. 21–24 y datos fiscales del taller antes de emitir documentos definitivos. ARCA en homologación antes de producción, sin duplicar comprobantes al reintentar.
 
 ## Entrega 4 · IA según medición
+
+El Mostrador ya permite copiar un prompt y revisar un JSON localmente. El titular decide qué fragmentos desidentificados comparte por su cuenta. Las pruebas con respuestas simuladas verifican el importador. La integración automática y la evaluación del modelo quedan para esta etapa.
+
 Primero evaluar 30 notas ficticias argentinas con importes, negaciones y faltantes. Extraer sólo campos sugeridos con esquema estricto, nulos explícitos y evidencia breve. No ejecutar instrucciones en mensajes pegados. No duplicar transcripción si ya hay texto. Enviar sólo fragmentos imprescindibles sin identidad del cliente, sin fotos por defecto. Un pedido por nota al pulsar Interpretar, límite de entrada y salida, control de gasto del servidor y corte mensual configurable. Usar el modelo más económico que pase el conjunto de evaluación. Medir errores, costo por orden y tiempo ahorrado. Sin crédito o ante error, permitir completar a mano. Confirmar importes, cobros, firmas y publicaciones. Escáner de hardware local y diagnóstico avanzado quedan fuera del piloto.
+
+## Pendiente · Recuperar órdenes sin Supabase
+
+Pedido del titular para una próxima sesión. Poder consultar y recuperar las órdenes pendientes desde su PC cuando Supabase esté pausado o no haya conexión. Debe ocupar poco espacio. Todavía no está implementado.
+
+Propuesta para evaluar: copia local protegida y actualizada antes del corte, con el folio, estado, datos mínimos de contacto, equipo, motivo y próximo paso. Excluir fotos, PDF, tokens y conversaciones. Mostrar la fecha de la última copia. Definir la retención y cómo incorporar cambios hechos desde el celular. Probar en una PC sin conexión con datos ficticios, medir el tamaño y verificar que al reconectar no se dupliquen ni se pisen órdenes. Mantener el acceso privado.
 
 ## Calidad transversal
 Mantener Astro y los recursos de public/brand. Extraer variables compartidas sin filtrar estilos globales del panel al inicio. Mantener Barlow Condensed Bold, DM Sans, chip y píxel, petróleo #06282b, marfil #f7f4e9 y lima #caff29. Texto petróleo sobre lima. Foco visible, controles táctiles de 44 px, etiquetas, errores accesibles, movimiento reducido y navegación por teclado. Comparar capturas en 360, 390, 768 y 1440 px en el mismo entorno con fuentes cargadas. Validar enlaces y mensaje de los tres servicios. No aprobar automáticamente cambios en capturas.

@@ -1,10 +1,10 @@
 # TuBit Técnico
 Objetivo actual: recibir, asignar, diagnosticar y entregar una PC con constancias e informe A4. Sin IA en el camino básico.
 Rama taller/inicio. Netlify Free publica main de GitHub en https://tubit-tecnico.netlify.app. Acceso privado por enlace de correo. Vercel sigue estático.
-En /admin, Mostrador ofrece 36 tarjetas, favoritos locales, búsqueda por sinónimos y descripciones de equipos anteriores por cliente. Ideas evaluadas en docs/ideas-mostrador.md.
-Órdenes y Clientes reúnen búsqueda, seguimiento e historial. Reintentos y A4/A5 con anexos probados en local.
+Mostrador con 142 tarjetas, 60 servicios, filtros por equipo y rubro, favoritos y densidad ajustable. WhatsApp admite JSON revisable sin envío automático.
+Órdenes y Clientes reúnen seguimiento e historial. «Solo diagnóstico» permite recibir sin síntomas. Informe A4 con borradores y versiones separados del diagnóstico privado.
 Equipo sólo en la demo. La migración 009 permite fijar el correo del único titular. Sin correo fijado sigue vigente el doble factor. Fotos con políticas privadas sin clave maestra.
-«Solo diagnóstico» permite recibir sin inventar síntomas. En Órdenes → Informe, el técnico escribe, revisa y emite un A4 para el cliente. Borradores y versiones separados del diagnóstico privado.
+Pendiente para otro chat: copia local liviana y privada de órdenes pendientes en la PC, recuperable si Supabase se apaga. Ver docs/TALLER.md.
 Entrega 2 implementada con originales privados, recorte, permiso, borradores, galería y retiro probados con imágenes ficticias.
 Abrí la demo con npm run taller en 127.0.0.1:4330. Usá sólo datos inventados. Comandos y límites en README.md.
 Pruebas locales de RLS, acceso, teclado, capturas, PDF, compilado y restauración separada superadas.
