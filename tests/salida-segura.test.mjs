@@ -46,9 +46,12 @@ test("Compilado · la salida pública exige páginas conocidas y excluye copias 
   await assert.rejects(comprobarSalida(dir), /Faltan páginas/);
   await mkdir(join(dir, "trabajos"));
   await writeFile(join(dir, "trabajos/index.html"), "<h1>Prueba</h1>");
+  await assert.rejects(comprobarSalida(dir), /Faltan páginas/);
+  await writeFile(join(dir, "404.html"), "<h1>Página no encontrada</h1>");
   await assert.rejects(comprobarSalida(dir, { galeriaDinamica: true }), /archivo no permitido/);
   await comprobarSalida(dir);
   for (const [nombre, contenido] of [
+    ["Banner.png","viejo"], ["antigua.html","plantilla"],
     ["privado.tubit","prueba"], ["base.sql","prueba"], ["archivo.key","prueba"],
     ["_astro/panel.js","sb_secret_simulada"], ["_astro/app.js","TALLER_CORREO"],
   ]) {

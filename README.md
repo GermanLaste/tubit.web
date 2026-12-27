@@ -157,79 +157,9 @@ Las capturas y PDF quedan en `privado/pruebas`. El ensayo de diagnóstico genera
 
 Para repetir la [revisión de la consulta pública](docs/revision-portada.md), con la demo en el puerto 4330 ejecutá `node tests/auditoria.mjs`. Comprueba los borradores de los tres servicios, el chat sin texto, el teclado, las áreas táctiles y la accesibilidad de la marca. Inspecciona los enlaces sin abrir WhatsApp y guarda las capturas en `privado/pruebas/consulta-*.png`.
 
-<details>
-<summary>README anterior conservado como referencia histórica. Su descripción y sus comandos pueden corresponder a otra versión.</summary>
+## Historial de la web
 
-# 🔧 Tubit.PC - Landing Page de Servicios IT
-
-![Project Banner](public/banner.png)
-> Una landing page moderna, performante y diseñada para **Tubit.PC**, un servicio técnico de hardware y software en Villa Adelina. Desarrollada con arquitectura de Islas para máxima velocidad.
-
-## 🚀 Demo
-[Ver Demo en Vivo](https://tubit-web.vercel.app/)
-
-## ✨ Características Principales
-
-Esta no es una web estática común. Está construida pensando en la experiencia de usuario (UX) y el SEO local.
-
-* **⚡ Astro + React:** Lo mejor de los dos mundos. HTML estático para velocidad (Astro) y componentes interactivos para la UI (React).
-* **🌊 Animaciones Fluidas:** Integración de **Framer Motion** para entradas suaves, hover effects y transiciones de estado.
-* **🍱 Bento Grid UI:** Sección de servicios organizada en grillas asimétricas modernas.
-* **📱 100% Responsive:** Se ve perfecto en celulares, tablets y monitores ultrawide.
-* **🔍 SEO Local Optimizado:** Microdatos `JSON-LD` integrados para que Google entienda el negocio (Ubicación, horarios, servicios).
-* **🗺️ Mapa Interactivo:** Footer con integración de Google Maps en escala de grises interactiva.
-
-## 🛠️ Tecnologías Usadas
-
-Este proyecto utiliza un stack moderno para asegurar rendimiento y escalabilidad:
-
-| Tecnología | Propósito |
-|------------|-----------|
-| **[Astro](https://astro.build/)** | Framework principal (MPA) para velocidad de carga zero-js por defecto. |
-| **[React](https://react.dev/)** | Librería de UI para los componentes interactivos (Navbar, Tabs, FAQ). |
-| **[Tailwind CSS](https://tailwindcss.com/)** | Framework de estilos utilitarios para un diseño rápido y consistente. |
-| **[Framer Motion](https://www.framer.com/motion/)** | Librería de animaciones de producción para React. |
-| **[Lucide React](https://lucide.dev/)** | Íconos SVG ligeros y modernos. |
-
-## 📂 Estructura del Proyecto
-
-```bash
-/
-├── public/          # Assets estáticos (imágenes, favicon)
-├── src/
-│   ├── components/  # Componentes reutilizables (.jsx y .astro)
-│   │   ├── Hero.jsx       # Portada animada
-│   │   ├── Navbar.jsx     # Menú flotante con dropdown
-│   │   ├── Services.jsx   # Grilla Bento
-│   │   ├── Process.jsx    # Línea de tiempo
-│   │   ├── FAQ.jsx        # Acordeón de preguntas
-│   │   └── Footer.astro   # Pie de página estático
-│   ├── layouts/     # Plantilla base (HTML, Head, SEO)
-│   └── pages/       # Rutas del sitio
-│       ├── index.astro    # Página de inicio
-│       └── servicios.astro # Catálogo detallado
-└── astro.config.mjs # Configuración del framework
-```
-
-## 🏁 Instalación y Uso Local
-
-Instrucciones para correr el proyecto en entorno local:
-
-1.  **Clonar el repositorio:**
-    ```bash
-    git clone https://github.com/GermanLaste/tubit.web.git tubit
-    cd tubit
-    ```
-
-2.  **Instalar dependencias:**
-    ```bash
-    npm install
-    ```
-
-3.  **Correr el servidor de desarrollo:**
-    ```bash
-    npm run dev
-    ```
+La [portada anterior y sus instrucciones](https://github.com/GermanLaste/tubit.web/blob/4fd9207/README.md) se conservan en Git. Para el sitio actual usá los comandos de la guía de arriba.
 
 ## 🤝 Autor
 
@@ -237,14 +167,12 @@ Desarrollado con ❤️ y mucho café por **German Laste**.
 
 * **GitHub:** [@GermanLaste](https://github.com/GermanLaste/)
 * **LinkedIn:** [German Laste](https://www.linkedin.com/in/german-laste/)
-* **Web:** [tubit.pc](https://tubit-web.vercel.app/)
+* **Web:** [TuBit Técnico](https://tubit-tecnico.netlify.app/)
 
 ## 📄 Licencia
 
 **Copyright © 2026 German Laste.**
 Este proyecto no es Open Source. Todos los derechos están reservados. Se permite su visualización con fines educativos o de evaluación, pero se prohíbe estrictamente su copia, modificación o uso comercial sin permiso del autor.
-
-</details>
 
 ## Material local anterior
 

@@ -23,7 +23,8 @@ const tipos = {
 const servidor = createServer(async (req, res) => {
   const ruta = new URL(req.url, "http://127.0.0.1").pathname;
   const archivo = archivos.get(ruta) || archivos.get(ruta.replace(/\/$/, "") + "/index.html");
-  if (!archivo) return res.writeHead(404).end();
+  if (!archivo) return res.writeHead(404, { "Content-Type": tipos[".html"] })
+    .end(await readFile(archivos.get("/404.html")));
   res.setHeader("Content-Type", tipos[extname(archivo)] || "application/octet-stream");
   res.end(await readFile(archivo));
 });
@@ -40,6 +41,7 @@ try {
     "/api/taller",
     "/api/trabajos",
     "/api/galeria",
+    "/Banner.png",
   ])
     assert.equal((await fetch(base + ruta)).status, 404);
   await import("./auditoria.mjs");

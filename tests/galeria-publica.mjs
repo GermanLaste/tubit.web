@@ -25,6 +25,21 @@ globalThis.fetch = async (input, init) => {
 };
 const { default: handler } = await import("../.netlify/v1/functions/ssr/ssr.mjs");
 const visitar = (ruta, opciones) => handler(new Request(origen + ruta, opciones), { ip: "127.0.0.1" });
+const ausente = await visitar("/pagina-no-existe-tubit");
+assert.equal(ausente.status, 404);
+const errorHtml = await ausente.text();
+assert.match(errorHtml, /Volver al inicio/);
+assert.match(errorHtml, /content="noindex"/);
+assert.doesNotMatch(errorHtml, /pagina-no-existe-tubit/);
+const modo = process.env.TALLER_ACCESO;
+delete process.env.TALLER_ACCESO;
+for (const ruta of ["/api/galeria", "/admin"]) {
+  const cerrada = await visitar(ruta);
+  assert.equal(cerrada.status, 404);
+  assert.doesNotMatch(await cerrada.text(), /Volver al inicio|<html/i);
+}
+process.env.TALLER_ACCESO = modo;
+assert.equal(pedidos.length, 0);
 for (const cantidad of [1, 0]) {
   const res = await visitar("/trabajos/?imagen=ignorada");
   assert.equal(res.status, 200);

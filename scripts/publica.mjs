@@ -1,15 +1,14 @@
 import { build } from "astro";
 import { comprobarSalida } from "./salida-segura.mjs";
-import { copyFile, mkdir, mkdtemp, readdir, readFile } from "node:fs/promises";
-import { dirname, join, relative } from "node:path";
+import { copyFile, mkdir, mkdtemp, readdir, readFile, realpath, rm } from "node:fs/promises";
+import { basename, dirname, join, relative, resolve } from "node:path";
 
 // Sólo se compilan las páginas y recursos públicos. El taller y sus API no
 // entran en el grafo de módulos del sitio, aunque haya credenciales en el host.
 const salida = "dist/publica";
-await mkdir(".astro", { recursive: true });
-const srcDir = await mkdtemp(".astro/sitio-");
-for (const file of [
+const fuentes = [
   "pages/index.astro",
+  "pages/404.astro",
   "pages/servicios.astro",
   "pages/trabajos.astro",
   "pages/contacto.astro",
@@ -29,15 +28,29 @@ for (const file of [
   "lib/contacto.js",
   "lib/consulta-publica.js",
   "lib/seo-publico.js",
-]) {
-  const destino = join(srcDir, file);
-  await mkdir(dirname(destino), { recursive: true });
-  // Esta variante nunca importa la API ni toma instantáneas de publicaciones.
-  const fuente = file === "pages/trabajos.astro" ? "estatico/trabajos.astro" : file;
-  await copyFile(join("src", fuente), destino);
+];
+const cache = resolve(".astro");
+await mkdir(cache, { recursive: true });
+if (await realpath(cache) !== cache) throw Error("Caché fuera del proyecto.");
+const srcDir = await mkdtemp(".astro/sitio-");
+try {
+  for (const file of fuentes) {
+    const destino = join(srcDir, file);
+    await mkdir(dirname(destino), { recursive: true });
+    // No importar la API ni tomar instantáneas de publicaciones.
+    const fuente = ["pages/trabajos.astro", "pages/404.astro"].includes(file)
+      ? file.replace("pages/", "estatico/") : file;
+    await copyFile(join("src", fuente), destino);
+  }
+  process.env.TUBIT_SITIO_ESTATICO = "1";
+  await build({ configFile: false, srcDir, output: "static", outDir: salida });
+} finally {
+  // Sólo la carpeta temporal creada por esta ejecución.
+  const temporal = await realpath(srcDir);
+  if (temporal !== resolve(srcDir) || dirname(temporal) !== cache || !/^sitio-[a-zA-Z0-9]{6}$/.test(basename(temporal)))
+    throw Error("Directorio temporal inesperado.");
+  await rm(temporal, { recursive: true });
 }
-process.env.TUBIT_SITIO_ESTATICO = "1";
-await build({ configFile: false, srcDir, output: "static", outDir: salida });
 
 // Fallar antes de publicar si aparecen archivos privados o rutas inesperadas.
 await comprobarSalida(salida);

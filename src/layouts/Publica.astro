@@ -34,11 +34,11 @@ const datos = {
     <title>{titulo}</title>
     <meta name="description" content={descripcion} />
     {noindex && <meta name="robots" content="noindex" />}
-    <link rel="canonical" href={url} />
+    {ruta !== "/404" && <link rel="canonical" href={url} />}
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_AR" />
     <meta property="og:site_name" content="TuBit Técnico" />
-    <meta property="og:url" content={url} />
+    {ruta !== "/404" && <meta property="og:url" content={url} />}
     <meta property="og:title" content={titulo} />
     <meta property="og:description" content={descripcion} />
     <meta property="og:image" content={origenPublico + "/brand/compartir.png"} />
@@ -58,6 +58,6 @@ const datos = {
     <CabeceraPublica consulta={servicio ? "#consulta" : "/#servicios"} />
     <main id="principal"><slot /></main>
     <PiePublico />
-    <MetricasPublicas pagina={ruta.slice(1)} />
+    {ruta !== "/404" && <MetricasPublicas pagina={ruta.slice(1)} />}
   </body>
 </html>

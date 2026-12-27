@@ -1,12 +1,31 @@
-// Servidor local o copia estática. Nunca seguir enlaces externos.
+// Por defecto local. --publicado sólo permite GET de recursos públicos sin sesión.
 import assert from "node:assert/strict";
-import { host, open } from "./browser.mjs";
+import { chromium } from "playwright";
+import { host as local, open, output } from "./browser.mjs";
+import { mkdir } from "node:fs/promises";
 
 const origen = "https://tubit-tecnico.netlify.app";
 const servicios = ["/reparacion-de-pc/", "/mantenimiento-de-pc/", "/armado-de-pc/"];
 const rutas = ["/", ...servicios, "/contacto/"];
+const produccion = process.argv.includes("--publicado");
+const host = produccion ? origen : local;
+const rutasPublicas = new Set([...rutas, "/trabajos/", "/servicios/", "/api/galeria", "/pagina-no-existe-tubit",
+  "/favicon.ico", "/favicon.svg", "/site.webmanifest"]);
+function filtrar(route) {
+  const req = route.request();
+  const url = new URL(req.url());
+  const permitida = rutasPublicas.has(url.pathname) || /^\/(brand|_astro)\//.test(url.pathname);
+  return req.method() === "GET" && url.origin === host && permitida ? route.continue() : route.abort();
+}
+async function abrirPublicado() {
+  await mkdir(output, { recursive: true });
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "msedge" : undefined });
+  const page = await browser.newPage({ baseURL: host, reducedMotion: "reduce", serviceWorkers: "block" });
+  await page.route("**/*", filtrar);
+  return { browser, page };
+}
 const titulos = new Set(), descripciones = new Set();
-const { browser, page } = await open();
+const { browser, page } = await (produccion ? abrirPublicado() : open());
 try {
   const robots = await (await fetch(host + "/robots.txt")).text();
   assert.ok(robots.includes("Sitemap: " + origen + "/sitemap.xml"));
@@ -17,8 +36,15 @@ try {
   let motivos = 0;
   for (const ruta of [...rutas, "/trabajos/"]) {
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.equal((await page.goto(ruta)).status(), 200);
+    const respuesta = await page.goto(ruta);
+    assert.equal(respuesta.status(), 200);
+    if (produccion && ruta === "/trabajos/") assert.match(respuesta.headers()["cache-control"], /no-store/);
+    if (ruta !== "/trabajos/") assert.doesNotMatch(respuesta.headers()["x-robots-tag"] || "", /noindex/i);
     await page.evaluate(() => document.fonts.ready);
+    if (produccion && ruta !== "/trabajos/") {
+      const nombre = ruta.split("/")[1] || "inicio";
+      await page.screenshot({ path: output + "/produccion-" + nombre + ".png" });
+    }
     const seo = await page.evaluate(() => ({
       titulo: document.title,
       descripcion: document.querySelector('meta[name="description"]').content,
@@ -52,6 +78,11 @@ try {
     assert.ok(await menu.evaluate(el => el === document.activeElement));
     if (servicios.includes(ruta)) {
       assert.equal(seo.schema[0].mainEntity["@type"], "Service");
+      assert.deepEqual(await page.locator(".guias a").evaluateAll(enlaces => enlaces.map(a => a.pathname)),
+        servicios.filter(s => s !== ruta));
+      if (ruta === servicios[0]) {
+        await page.locator(".guias").screenshot({path: output + "/otros-servicios.png"});
+      }
       const radios = page.locator('input[name="servicio"]');
       const campo = page.locator("#mensaje");
       const enlace = page.locator("#enviar");
@@ -92,10 +123,35 @@ try {
   }
   assert.equal(titulos.size, 6);
   assert.equal(descripciones.size, 6);
+  await page.goto("/servicios/");
+  await page.waitForURL(host + "/#servicios");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement.name), "servicio");
+  for (const width of [320,390,768,1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const error = await page.goto("/pagina-no-existe-tubit");
+    assert.equal(error.status(), 404);
+    assert.equal(await page.locator('meta[name="robots"]').getAttribute("content"), "noindex");
+    assert.equal(await page.locator('link[rel="canonical"]').count(), 0);
+    assert.equal(await page.locator("h1").count(), 1);
+    assert.deepEqual(await page.locator(".accesos a").evaluateAll(as => as.map(a => a.pathname)), servicios);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
+    assert.deepEqual(await page.evaluate(async () => (await window.axe.run()).violations.map(v => v.id)), []);
+    await page.screenshot({ path: output + "/error-publico-" + width + ".png", fullPage: true });
+    await page.keyboard.press("Tab");
+    assert.equal(await page.locator(".skip:focus-visible").count(), 1);
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    assert.equal(await page.locator("main a:focus-visible").getAttribute("href"), "/");
+  }
+  await page.keyboard.press("Enter");
+  await page.waitForURL(host + "/");
+  console.log("Servicios, error 404 y regreso al inicio con teclado OK");
   assert.deepEqual(errores, []);
   console.log(motivos, "motivos de consulta verificados sin salir del sitio.");
   const sinJS = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
-  await sinJS.route("**/*", r => new URL(r.request().url()).origin === host ? r.continue() : r.abort());
+  await sinJS.route("**/*", produccion ? filtrar : r => new URL(r.request().url()).origin === host ? r.continue() : r.abort());
   for (const ruta of rutas) {
     await sinJS.goto(host + ruta);
     assert.ok(await sinJS.locator("#menu-publico").isVisible());

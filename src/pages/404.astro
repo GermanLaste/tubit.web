@@ -1,0 +1,11 @@
+---
+import PaginaNoEncontrada from "../estatico/404.astro";
+// Astro 5 hace un segundo fetch al resolver una página de error estática.
+// Resolverla aquí sin peticiones adicionales ni HTML público en la API.
+export const prerender = false;
+if (/^\/(admin|api)(\/|$)/.test(Astro.url.pathname)) {
+  return new Response(null, { status: 404 });
+}
+Astro.response.status = 404;
+---
+<PaginaNoEncontrada />
