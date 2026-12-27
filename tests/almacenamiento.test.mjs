@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { iniciar, ejecutar, tecnico } from "../src/server/local.mjs";
 
-test("Storage sólo acepta al titular con doble factor y expone únicamente copias vigentes", async (t) => {
+test("Storage exige el método elegido por el titular y expone únicamente copias vigentes", async (t) => {
   const db = await iniciar();
   t.after(() => db.close());
   await db.exec(`
@@ -29,6 +29,36 @@ test("Storage sólo acepta al titular con doble factor y expone únicamente copi
     await assert.rejects(ejecutar(db, insertar, uid, aal), { code: "42501" });
     assert.equal((await ejecutar(db, tx => tx.query("delete from storage.objects"), uid, aal)).affectedRows, 0);
   }
+  // La migración por sí sola no habilita el ingreso por correo.
+  const email = "demo@example.invalid";
+  const entrar = (method, cambios = {}, accion = "sesion") => ejecutar(db, async tx => {
+    const claims = { sub: tecnico, aal:"aal1", email, amr:[{ method }], ...cambios };
+    await tx.query("select set_config('request.jwt.claims',$1,true)", [JSON.stringify(claims)]);
+    const sesion = await tx.query("select public.taller($1, '{}'::jsonb) as datos", [accion]);
+    const fotos = await tx.query("select name from storage.objects");
+    return { cuenta: sesion.rows[0].datos.id, fotos: fotos.rows.length };
+  });
+  const negar = (method, cambios) => assert.rejects(entrar(method, cambios), { code: "42501" });
+  await negar("otp");
+  await assert.rejects(ejecutar(db, tx => tx.query(
+    "update taller_privado.tecnicos set correo_ingreso=$1 where id=$2", [email,tecnico],
+  )), { code: "42501" });
+  await db.query("update taller_privado.tecnicos set correo_ingreso=$1 where id=$2", [email,tecnico]);
+  for (const method of ["otp","magiclink"]) {
+    assert.deepEqual(await entrar(method), { cuenta: tecnico, fotos: 3 });
+    await negar(method, { sub:crypto.randomUUID() });
+    await negar(method, { email:"otro@example.invalid" });
+    await negar(method, { phone:"123456" });
+    await negar(method, { amr:[] });
+  }
+  for (const method of ["password","recovery","anonymous"]) await negar(method);
+  assert.deepEqual(await leer(null), []);
+  assert.deepEqual(await leer(tecnico, "aal2"), []);
+  await db.query("update taller_privado.tecnicos set habilitado=false where id=$1", [tecnico]);
+  await negar("otp");
+  await db.query("update taller_privado.tecnicos set correo_ingreso=null,habilitado=true where id=$1", [tecnico]);
+  await negar("magiclink");
+  assert.equal((await leer(tecnico)).length, 3);
   // Simular una proyección de galería sin cargar fotos.
   await db.exec(`create or replace function public.galeria() returns jsonb language sql as
     $$select '[{"imagenes":[{"id":"${id}"}]}]'::jsonb$$`);

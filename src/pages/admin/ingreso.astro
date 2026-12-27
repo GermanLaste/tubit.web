@@ -1,9 +1,10 @@
 ---
-import { disponible, ficticio, privado } from "../../server/acceso";
+import { disponible, ficticio, privado, porCorreo } from "../../server/acceso";
 import "../../styles/panel.css";
 export const prerender=false;
 if (!disponible(Astro)) return new Response(null, { status: 404, headers: privado });
 for(const [key,value] of Object.entries(privado)) Astro.response.headers.set(key,value);
+const enlace = porCorreo();
 const perfiles=import.meta.env.DEV && ficticio && Astro.url.hostname==="127.0.0.1"
   ? await (await import("../../server/local.mjs")).perfilesFicticios() : [];
 ---
@@ -15,34 +16,58 @@ const perfiles=import.meta.env.DEV && ficticio && Astro.url.hostname==="127.0.0.
 <body class="ingreso"><main>
   <img src="/brand/marca.svg" width="54" height="54" alt="TuBit Técnico" />
   <h1>Acceso al taller</h1>
-  <form method="post">
+  <form method="post" data-accion={enlace ? "enlace" : "ingresar"}>
     {ficticio ? <><input type="hidden" name="modo" value="prueba"/><p>Entorno local de prueba. Usá sólo datos ficticios.</p>
       {perfiles.length>1 && <label>Perfil de prueba
         <select name="perfil" style="color: var(--ink)">
           {perfiles.map(perfil=><option value={perfil.id}>{perfil.nombre}{perfil.administrador ? " · Administrador" : ""}</option>)}
         </select>
       </label>}
+    </> : enlace ? <>
+      <p>Pedí un enlace de un solo uso. Abrilo en este mismo navegador para entrar.</p>
+      <label>Correo del taller<input type="email" required maxlength="254" name="email" autocomplete="email" autocapitalize="none" spellcheck="false"/></label>
     </> : <>
       <label>Correo<input type="email" required name="email" autocomplete="username"/></label>
       <label>Contraseña<input type="password" required name="password" autocomplete="current-password"/></label>
       <label>Código del autenticador<input name="codigo" inputmode="numeric" pattern="[0-9]{6}" required autocomplete="one-time-code"/></label>
     </>}
-    <button class="principal">{ficticio?"Entrar al taller de prueba":"Ingresar"}</button>
+    <button class="principal">{ficticio?"Entrar al taller de prueba":enlace?"Recibir enlace por mail":"Ingresar"}</button>
     <p role="alert"></p>
   </form>
+  {enlace && <section id="enviado" hidden>
+    <h2 tabindex="-1">Revisá tu correo</h2>
+    <p>Si es el correo del titular, vas a recibir un mail de Supabase. Tocá <strong>Sign in</strong> en este mismo navegador. Si no aparece, revisá el spam.</p>
+    <button type="button" class="principal">Volver al ingreso</button>
+  </section>}
 </main>
+<style>
+  #enviado h2 { margin-bottom: 14px; }
+</style>
 <script>
   const form=document.querySelector("form")!;
+  const enviado=document.querySelector<HTMLElement>("#enviado");
+  enviado?.querySelector("button")?.addEventListener("click",()=>{
+    enviado.hidden=true;
+    form.hidden=false;
+    form.querySelector("input")?.focus();
+  });
   form.onsubmit=async e=>{
     e.preventDefault();
     const button=form.querySelector("button")!;
+    if(button.disabled)return;
     button.disabled=true;
     const alert=form.querySelector('[role="alert"]')!;
+    alert.textContent="";
     try{
       const res=await fetch("/api/taller",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({accion:"ingresar",datos:Object.fromEntries(new FormData(form))})});
-      if(res.ok){location.replace("/admin");return}
-      if(res.status===401) alert.textContent="Revisá la cuenta y el código de seguridad.";
+        body:JSON.stringify({accion:form.dataset.accion,datos:Object.fromEntries(new FormData(form))})});
+      if(res.ok && enviado){
+        form.hidden=true;
+        enviado.hidden=false;
+        enviado.querySelector("h2")?.focus();
+      }else if(res.ok){location.replace("/admin");return}
+      else if(res.status===429) alert.textContent="Se alcanzó el límite de envíos. Revisá el último mail o probá más tarde.";
+      else if(res.status===401) alert.textContent="Revisá la cuenta y el código de seguridad."
       else throw Error();
     }catch{alert.textContent="No pudimos abrir la sesión. Revisá la configuración o volvé a intentar."}
     button.disabled=false;

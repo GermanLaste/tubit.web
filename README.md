@@ -4,20 +4,26 @@
 
 Sitio [tubit-tecnico](https://tubit-tecnico.netlify.app/) en [Netlify](https://app.netlify.com/projects/tubit-tecnico). Para el despliegue continuo usá la rama `main` de [GermanLaste/tubit.web](https://github.com/GermanLaste/tubit.web) con la raíz del repositorio como base. `netlify.toml` define el comando `npm run build:netlify`, Node 24 y la salida `dist`. Verificá que el despliegue publicado corresponda al mismo commit que GitHub.
 
-Mientras Supabase siga pendiente, dejá `TALLER_ACCESO` sin configurar. La web pública debe responder 200 y las rutas del taller y su API, 404. El primer despliegue fue manual y se verificó con el panel cerrado.
+Abrí [el panel](https://tubit-tecnico.netlify.app/admin), escribí el correo del titular y elegí **Recibir enlace por mail**. Abrí el mensaje de Supabase y tocá **Sign in** en el mismo navegador y perfil donde lo pediste. Para entrar desde otro dispositivo pedí otro enlace. Si el correo abre un navegador interno, elegí abrir el enlace en el navegador original. No lo compartas.
 
-Usá Node 24 para Netlify. Se probó con 24.24.0. En una copia con las dependencias instaladas, ejecutá desde la raíz
+El acceso por correo reemplaza la contraseña y el autenticador. Protegé el buzón del titular. El [envío integrado de Supabase](https://supabase.com/docs/guides/auth/auth-smtp) sólo llega al equipo del proyecto, admite actualmente dos mensajes por hora y no garantiza la entrega en producción. Este ensayo gratuito no incorpora proveedores externos.
+
+Sin `TALLER_ACCESO` la web pública debe responder 200 y el taller y su API, 404. Probalo con `node tests/acceso-publicado.mjs --cerrado`. Con el enlace habilitado usá `node tests/acceso-publicado.mjs --correo`. Las dos pruebas abren sesiones vacías en escritorio y móvil emulado, sin enviar mails ni consultar datos de clientes.
+
+Usá Node 24 para Netlify. Se verificó con 24.22.3 y npm 10.8.2. En una copia con las dependencias instaladas, ejecutá desde la raíz en una terminal de pruebas
 
 ```powershell
 $env:URL='https://tubit-tecnico.netlify.app'
 $env:CONTEXT='production'
+$env:TALLER_ACCESO='correo-titular'
 npm run build:netlify
 node tests/netlify.mjs
+node tests/ingreso-correo.mjs
 node tests/vincular.mjs
-npm test
+node --test tests/taller.test.mjs tests/almacenamiento.test.mjs
 ```
 
-La primera prueba ejecuta la función compilada con respuestas simuladas de Auth y del servidor de datos. La segunda usa Edge y un QR ficticio sin enviar datos a Supabase. No prueban el servicio real. Usá otra terminal para la demo. Reiniciá el servidor de pruebas si cambiaste de compilado mientras estaba abierto.
+La primera prueba ejecuta la función compilada con Auth simulado. Las siguientes prueban teclado y táctil con correos ficticios y la vinculación opcional del autenticador. Las de base usan PostgreSQL aislado. No envían datos a Supabase. Usá otra terminal para la demo.
 
 El sitio sirve los archivos generados en `dist` y la función de Astro. Los tests, las migraciones y la herramienta de vinculación quedan fuera del contenido público servido. Conservá `privado/`, las bases, las fotos, los PDF y los archivos de entorno fuera de Git. Las previsualizaciones y ramas de Netlify usan la versión estática.
 
@@ -86,24 +92,26 @@ La portada queda estática. La galería se consulta aparte y se oculta en el ini
 - Para el ensayo, conservá los originales sólo mientras se prueba la orden. Para eliminarlos, retirá la publicación, quitá cada foto del borrador, guardá y pulsá **Eliminar**. No hay vencimiento automático de originales. Antes de usar datos reales, acordá la retención y el vencimiento de copias de respaldo. Revisá también si quedaron objetos huérfanos tras interrupciones.
 - Respaldá por separado PostgreSQL y el árbol de archivos, con escrituras detenidas. Restaurá en destinos vacíos, mantené las rutas aleatorias y comprobá los identificadores, las huellas de originales y las miniaturas. La prueba de restauración usa una base y archivos ficticios nuevos en cada corrida.
 
-### Pendiente para habilitar al titular en Netlify
+### Habilitación del titular en Netlify
 
-1. Usá un proyecto Supabase Free exclusivo de TuBit. Revisá el estado antes de aplicar las migraciones pendientes de `supabase/migrations` en orden de 001 a 008. No expongas el esquema `taller_privado` en la API. Verificá que los dos buckets sean privados y que no haya políticas adicionales. El titular con doble factor gestiona los originales y miniaturas en `taller-privado`. La lectura anónima de `taller-publicaciones` se limita a copias presentes en la galería con permiso vigente. El compilado Netlify admite fotos de hasta 4 MB y 40 megapíxeles. La demo admite 12 MB.
+1. Usá un proyecto Supabase Free exclusivo de TuBit. Revisá el estado antes de aplicar las migraciones pendientes de `supabase/migrations` en orden de 001 a 009. No expongas el esquema `taller_privado` en la API. Verificá que los dos buckets sean privados y que no haya políticas adicionales. Sólo el titular gestiona los originales y miniaturas en `taller-privado`. La lectura anónima de `taller-publicaciones` se limita a copias presentes en la galería con permiso vigente. El compilado Netlify admite fotos de hasta 4 MB y 40 megapíxeles. La demo admite 12 MB.
 
 2. Desactivá los registros públicos y anónimos en Auth. El titular crea su propia cuenta de correo y contraseña desde el panel de Supabase en Authentication → Users. Verificá su identidad explícitamente. Registrá su UUID de Auth en `taller_privado.tecnicos.id` con nombre, `habilitado` y `administrador` en verdadero. Nunca elijas automáticamente la primera cuenta.
-3. Para vincular el autenticador, prepará en esta PC `privado/conexion.json` con tres propiedades de texto. Usá `url` para la URL HTTPS del proyecto sin barra final, `key` para la clave publicable de tipo `sb_publishable_` y `uid` para el UUID del titular. El script de `npm run vincular` sirve la pantalla temporal en 127.0.0.1, puerto 4332. El titular ingresa su contraseña, escanea el QR y confirma el código en privado. La vinculación real sigue pendiente. No guardes ni compartas QR, contraseñas, códigos o sesiones.
-4. Configurá el contexto de producción del sitio existente. Activá `TALLER_ACCESO` al final y volvé a desplegar. Nunca uses `service_role` ni una clave secreta de Storage. Ante un bloqueo retirá la activación y volvé a desplegar. Para cortar acceso a datos también deshabilitá la cuenta del taller en la base.
+3. Para el acceso por correo, permití en Supabase → Authentication → URL Configuration **sólo** la URL de regreso exacta `https://tubit-tecnico.netlify.app/admin/confirmar`. La plantilla integrada debe usar `{{ .ConfirmationURL }}`. Verificá que el correo confirmado coincida con el del titular, que forme parte del equipo del proyecto y que la cuenta no tenga teléfono ni otro factor activo. La migración 009 conserva el requisito de doble factor hasta fijar `taller_privado.tecnicos.correo_ingreso` al correo confirmado en minúsculas para el UUID del administrador habilitado. Usá el mismo valor en `TALLER_CORREO` de Netlify. El servidor inicia el flujo PKCE sin registrar usuarios, verifica la identidad y consulta los permisos en la base. La sesión dura como máximo una hora.
+4. Para volver al autenticador, cerrá el panel, restaurá `correo_ingreso` a NULL sólo para el titular y configurá `solo-titular` después de la vinculación. En esta PC `privado/conexion.json` contiene tres propiedades de texto. Usá `url` para la URL HTTPS del proyecto sin barra final, `key` para la clave publicable de tipo `sb_publishable_` y `uid` para el UUID del titular. Ejecutá `npm run vincular` y abrí [la vinculación local](http://127.0.0.1:4332/) desde la PC. La pantalla está disponible durante 15 minutos. El titular ingresa su contraseña y usa la opción **+** de Google Authenticator para escanear el QR. Si falla la cámara, elegí **Vincular sin cámara** en la PC y agregá la clave de configuración en el autenticador como cuenta basada en tiempo. Confirmá los seis dígitos en la PC. No compartas QR, claves, contraseñas, códigos o sesiones.
+5. Configurá el contexto de producción del sitio existente. Activá `TALLER_ACCESO` al final y volvé a desplegar. Nunca uses `service_role` ni una clave secreta de Storage. Ante un bloqueo retirá la activación y volvé a desplegar. Para cortar acceso a datos también deshabilitá la cuenta del taller en la base.
 
 Configurá estas variables en el proceso servidor, sin prefijos `PUBLIC_` ni secretos en Git.
 
 | Variable | Uso |
 | --- | --- |
-| `TALLER_ACCESO` | Ausente por defecto. El servidor Node sólo admite el valor `solo-titular` para una futura apertura controlada |
+| `TALLER_ACCESO` | `correo-titular` con enlace de un uso, `solo-titular` con contraseña y autenticador. Ausente deja cerrado el panel. |
+| `TALLER_CORREO` | Sólo producción, valor secreto para restringir el envío al correo del titular |
 | `TALLER_ORIGIN` | Origen HTTPS exacto del panel, sin barra final |
 | `TALLER_UID` | UUID del único administrador |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Acceso a Auth y llamadas con el token de la cuenta |
 
-Probar Auth, MFA, políticas, almacenamiento, restauración y cierre de sesión en ese entorno antes de operar. La validación local no cubre esas integraciones externas, una impresora física ni una cámara de iPhone.
+Probar el método de ingreso configurado, políticas, almacenamiento, restauración y cierre de sesión en ese entorno antes de operar. La validación local no cubre esas integraciones externas, una impresora física ni una cámara de iPhone.
 
 ## Comprobaciones reproducibles
 

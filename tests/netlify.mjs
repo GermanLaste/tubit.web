@@ -6,8 +6,12 @@ const titular = crypto.randomUUID();
 const factor = crypto.randomUUID();
 let uid = titular;
 let confirmado = true;
+let envios = 0, canjes = 0, autorizado = true;
+const correo = "demo@example.invalid";
+const codigo = crypto.randomUUID();
 const usuario = () => ({
-  id: uid, factors: confirmado ? [{ id: factor, factor_type: "totp", status: "verified" }] : [],
+  id: uid, email: correo, email_confirmed_at: "2026-01-01T00:00:00Z",
+  factors: confirmado ? [{ id: factor, factor_type: "totp", status: "verified" }] : [],
 });
 const sesion = (token) => ({
   user: usuario(), access_token: token, refresh_token: "ficticio", expires_in: 3600, token_type: "bearer",
@@ -24,6 +28,22 @@ globalThis.fetch = async (input, init) => {
   const {origin, pathname} = new URL(req.url);
   if (origin !== "https://prueba.invalid") throw Error("Destino inesperado");
   const permitido = req.headers.get("Authorization") === "Bearer segundo";
+  const params = new URL(req.url).searchParams;
+  if (pathname === "/auth/v1/otp") {
+    const body = await req.json();
+    assert.equal(body.email, correo);
+    assert.equal(body.create_user, false);
+    assert.equal(body.code_challenge_method, "s256");
+    assert.ok(body.code_challenge);
+    assert.equal(params.get("redirect_to"), "https://tubit.invalid/admin/confirmar");
+    return ++envios === 1 ? Response.json({}) : Response.json({message:"Límite"}, {status:429});
+  }
+  if (pathname === "/auth/v1/token" && params.get("grant_type") === "pkce") {
+    const body = await req.json();
+    assert.ok(body.code_verifier);
+    if (body.auth_code !== codigo || canjes++ > 0) return Response.json({message:"Vencido"}, {status:400});
+    return Response.json(sesion("segundo"));
+  }
   if (pathname === "/auth/v1/token") return Response.json(sesion("primero"));
   if (pathname === "/auth/v1/factors/" + factor + "/challenge")
     return Response.json({ id: "desafio" });
@@ -35,6 +55,7 @@ globalThis.fetch = async (input, init) => {
   if (pathname === "/auth/v1/user" && permitido) return Response.json(usuario());
   if (pathname === "/rest/v1/rpc/taller" && permitido) {
     const {accion} = await req.json();
+    if (!autorizado) return Response.json({code:"42501"}, {status:403});
     if (accion === "sesion") return Response.json({ id: uid, administrador: true, nombre: "Prueba" });
     if (accion === "hoy") return Response.json({ ordenes: [] });
   }
@@ -86,5 +107,50 @@ for (const equipo of ["celular","PC"]) {
   assert.equal((await pedir("/api/taller", {accion:"altaTecnico"}, cookie)).status, 403);
   assert.match((await pedir("/api/taller", {accion:"salir"}, cookie)).headers.get("set-cookie"), /Max-Age=0|Expires=Thu, 01 Jan 1970/);
 }
+const vuelta = "/admin/confirmar?code=" + codigo;
+const enviar = (email) => pedir("/api/taller",{accion:"enlace",datos:{email}});
+assert.equal((await pedir(vuelta)).status,404);
+assert.equal((await enviar(correo)).status,404);
+process.env.TALLER_ACCESO = "correo-titular";
+delete process.env.TALLER_CORREO;
+assert.equal((await pedir("/admin/ingreso")).status,404);
+process.env.TALLER_CORREO = correo;
+const pantalla = await (await pedir("/admin/ingreso")).text();
+assert.match(pantalla,/Recibir enlace por mail/);
+assert.doesNotMatch(pantalla,/Contraseña|Código del autenticador|Perfil de prueba|demo@example/);
+assert.equal((await intentar()).status,401);
+assert.equal((await enviar("otro@example.invalid")).status,202);
+assert.equal(envios,0);
+const enviado = await enviar(" DEMO@example.invalid ");
+assert.equal(enviado.status,202);
+const cabecera = enviado.headers.get("set-cookie");
+for (const flag of ["__Host-taller-enlace=", "Secure", "HttpOnly", "SameSite=Lax", "Path=/"])
+  assert.ok(cabecera.includes(flag),flag);
+const temporal = cabecera.split(";")[0];
+assert.equal((await enviar(correo)).status,429);
+assert.equal((await pedir(vuelta)).headers.get("set-cookie"),null);
+assert.equal(canjes,0);
+assert.equal((await pedir("/admin", undefined, temporal)).status,303);
+for (const caso of ["otro", "inhabilitado", "titular", "repetido"]) {
+  if(caso !== "repetido") canjes=0;
+  uid = caso === "otro" ? crypto.randomUUID() : titular;
+  autorizado = caso !== "inhabilitado";
+  const resp = await pedir(vuelta,undefined,temporal);
+  const html = await resp.text();
+  assert.ok(!html.includes(codigo));
+  assert.match(resp.headers.get("cache-control"),/no-store/);
+  if(caso !== "titular") {
+    assert.equal(resp.headers.get("set-cookie"), null,caso);
+    assert.match(html,/no se pudo validar/);
+  } else {
+    assert.match(html,/Abrir el taller/);
+    const cookies = resp.headers.get("set-cookie");
+    assert.match(cookies,/__Host-taller=segundo/);
+    assert.match(cookies,/SameSite=Strict/);
+    assert.equal((await pedir("/admin",undefined,"__Host-taller=segundo")).status,200);
+    autorizado=false;
+    assert.equal((await pedir("/admin",undefined,"__Host-taller=segundo")).status,303);
+  }
+}
 assert.deepEqual(inesperadas, []);
-console.log("Netlify local · sin demo, origen, titular, MFA, sesiones, cierre y permisos verificados con Auth simulado");
+console.log("Netlify local · sin demo, origen, titular, MFA, enlace, reintentos, sesiones, cierre y permisos con Auth simulado OK");

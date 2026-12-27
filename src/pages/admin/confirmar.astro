@@ -1,0 +1,34 @@
+---
+import { disponible, porCorreo, confirmarEnlace, privado } from "../../server/acceso";
+import "../../styles/panel.css";
+export const prerender = false;
+if (!disponible(Astro) || !porCorreo()) return new Response(null, { status: 404, headers: privado });
+for (const [key, value] of Object.entries(privado)) Astro.response.headers.set(key, value);
+let listo = false;
+if (Astro.request.method === "GET") {
+  try { listo = await confirmarEnlace(Astro); } catch { /* Nunca registrar el enlace. */ }
+}
+---
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Acceso al taller · TuBit Técnico</title>
+  <script is:inline>history.replaceState(null,"","/admin/confirmar");</script>
+</head>
+<body class="ingreso">
+  <main>
+    <img src="/brand/marca.svg" width="54" height="54" alt="TuBit Técnico" />
+    {listo ? <>
+      <h1>Ya podés entrar</h1>
+      <a href="/admin">Abrir el taller</a>
+      <script is:inline>location.replace("/admin");</script>
+    </> : <>
+      <h1>El enlace no se pudo validar</h1>
+      <p>Abrilo en el mismo navegador donde lo pediste. Si venció o ya lo usaste, pedí otro.</p>
+      <a href="/admin/ingreso">Volver al ingreso</a>
+    </>}
+  </main>
+</body>
+</html>
