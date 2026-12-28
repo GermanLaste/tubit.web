@@ -17,7 +17,10 @@ for (const [key, value] of Object.entries(privado)) Astro.response.headers.set(k
     (async () => {
       const params = new URLSearchParams(location.search);
       const codigo = params.get("code");
-      const invitacion = new URLSearchParams(location.hash.slice(1)).get("type") === "invite";
+      const fragmento = new URLSearchParams(location.hash.slice(1));
+      const invitacion = fragmento.get("type") === "invite";
+      const pase = invitacion && fragmento.get("access_token");
+      fragmento.delete("refresh_token");
       history.replaceState(null, "", "/admin/confirmar");
       await new Promise(resolve => document.addEventListener("DOMContentLoaded", resolve, { once: true }));
       const titulo = document.querySelector("h1");
@@ -29,11 +32,18 @@ for (const [key, value] of Object.entries(privado)) Astro.response.headers.set(k
         titulo.focus();
       }
       if (!codigo) {
-        // La invitación de Auth no es el enlace PKCE solicitado desde TuBit.
-        // Descartar el fragmento y solicitar un enlace nuevo en este navegador.
+        // Conservar el pase de invitación sólo en esta página, hasta el envío.
         if (invitacion && !params.has("error")) {
           titulo.textContent = "Invitación al taller";
-          mensaje.textContent = "Para elegir tu contraseña, entrá con el correo al que llegó la invitación. Elegí Crear o recuperar contraseña y abrí el nuevo enlace en este navegador.";
+          const form = document.querySelector("#nueva");
+          if (form && pase) {
+            mensaje.textContent = "Creá tu contraseña de técnico con 15 caracteres o más. Usá un dispositivo personal.";
+            form.addEventListener("formdata", e => e.formData.set("invitacion", pase));
+            form.hidden = false;
+            titulo.focus();
+            return;
+          }
+          mensaje.textContent = "Elegí Crear o recuperar contraseña y abrí el nuevo enlace en este navegador.";
           const volver = document.querySelector("#volver");
           volver.textContent = "Ir al ingreso";
           volver.hidden = false;
@@ -115,9 +125,10 @@ for (const [key, value] of Object.entries(privado)) Astro.response.headers.set(k
       alerta.textContent="";
       boton.disabled=true;
       try {
+        const invitacion=new FormData(form).get("invitacion") ?? undefined;
         const res=await fetch("/api/taller",{
           method:"POST",redirect:"error",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({accion:"guardarClave",datos:{password:clave.value}}),
+          body:JSON.stringify({accion:"guardarClave",datos:{password:clave.value,invitacion}}),
         });
         if(res.ok) return location.replace("/admin");
         if(res.status===401 || res.status===403){

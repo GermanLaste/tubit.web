@@ -14,6 +14,7 @@ let rolAdmin = true;
 const mailCuenta = () => uid === invitado ? invitacion : correo;
 const codigo = crypto.randomUUID();
 const prueba = (method, segundos=0) => "prueba." + Buffer.from(JSON.stringify({
+  exp: Math.floor(Date.now()/1000)+3600,
   amr:[{method,timestamp:Math.floor(Date.now()/1000)-segundos}],
 })).toString("base64url") + ".ficticia";
 const enlaceNuevo = prueba("otp"), enlaceViejo = prueba("magiclink", 700), porClave = prueba("password");
@@ -201,6 +202,7 @@ for (const caso of ["otro", "inhabilitado", "titular", "repetido"]) {
 }
 const guardar = (token, password=nueva, desde=origin)=>pedir("/api/taller",
   {accion:"guardarClave",datos:{password,email:"otro@example.invalid"}},token && "__Host-taller="+token,desde);
+const aceptar = invitacion=>pedir("/api/taller",{accion:"guardarClave",datos:{password:nueva,invitacion}});
 const entrar = (password,email=correo)=>pedir("/api/taller",{accion:"ingresarConClave",datos:{email,password}});
 assert.equal((await guardar(enlaceNuevo)).status,404);
 assert.equal((await entrar(password)).status,404);
@@ -236,11 +238,18 @@ assert.deepEqual(await acceso.json(),{});
 for(const flag of ["Secure","HttpOnly","SameSite=Strict","Max-Age=3600"])
   assert.ok(acceso.headers.get("set-cookie").includes(flag));
 assert.equal((await pedir("/admin",undefined,"__Host-taller="+porClave)).status,200);
+process.env.TALLER_INVITADO=invitacion;
+assert.equal((await aceptar(enlaceNuevo)).status,403);
+delete process.env.TALLER_INVITADO;
 uid=invitado;
 assert.equal((await entrar(nueva,invitacion)).status,401);
 process.env.TALLER_INVITADO=invitacion;
 assert.equal((await entrar(nueva,invitacion)).status,401); // Nunca aceptar un segundo administrador.
 rolAdmin=false;
+assert.equal((await aceptar(porClave)).status,403);
+assert.equal((await aceptar(enlaceViejo)).status,403);
+assert.equal((await aceptar("invalido")).status,401);
+assert.equal((await aceptar(enlaceNuevo)).status,200);
 const invitadoActivo=await entrar(nueva,invitacion);
 assert.equal(invitadoActivo.status,200);
 const paseInvitado=invitadoActivo.headers.get("set-cookie").split(";")[0];
@@ -294,6 +303,21 @@ if (process.argv.includes("--navegador")) {
         uid=invitado;
         rolAdmin=false;
         process.env.TALLER_INVITADO=invitacion;
+        await page.goto("/admin/confirmar#type=invite&access_token="+enlaceNuevo+"&refresh_token=ficticio");
+        await page.getByRole("heading",{name:"Invitación al taller"}).waitFor();
+        assert.equal(page.url(),origin+"/admin/confirmar");
+        assert.equal(await page.evaluate(()=>sessionStorage.length+localStorage.length),0);
+        assert.equal((await ctx.cookies()).length,0);
+        await shot(page,"activar-invitado",w);
+        await page.getByLabel("Contraseña nueva").fill(nueva);
+        await page.getByLabel("Repetí la contraseña").fill(nueva);
+        await page.keyboard.press("Enter");
+        await page.waitForURL(origin+"/admin");
+        await page.getByText("A tu cargo",{exact:true}).waitFor();
+        await page.getByRole("button",{name:"Salir",exact:true}).click();
+        await page.waitForURL(origin+"/admin/ingreso");
+        assert.equal(envios,0);
+        assert.equal(password,nueva);
         await mail.fill(invitacion);
         await page.getByLabel("Contraseña",{exact:true}).fill(password);
         await page.keyboard.press("Enter");

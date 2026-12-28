@@ -48,6 +48,11 @@ try {
         await page.getByRole("button",{name:"Crear o recuperar contraseña"}).click();
         assert.ok(await page.locator('[name="password"]').isDisabled());
         assert.ok(await page.getByRole("button",{name:"Recibir enlace por mail"}).isVisible());
+        await page.goto("/admin/confirmar#type=invite&access_token=prueba_ficticia");
+        await page.getByRole("heading",{name:"Invitación al taller"}).waitFor({timeout:5000});
+        assert.equal(page.url(),base+"/admin/confirmar");
+        assert.ok(await page.getByLabel("Contraseña nueva").isVisible());
+        assert.equal(await page.evaluate(()=>sessionStorage.length+localStorage.length),0);
       } else if (enlace) {
         assert.equal(await page.locator('[name="password"],[name="codigo"]').count(), 0);
         assert.ok(await page.getByRole("button", {name:"Recibir enlace por mail"}).isVisible());

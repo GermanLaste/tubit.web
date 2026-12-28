@@ -132,15 +132,23 @@ export async function ingresarConClave(ctx, datos) {
 
 export async function guardarClave(ctx, datos) {
   if (!porClave() || !origen(ctx)) return responder(null, 404);
-  const token = ctx.cookies.get(cookie)?.value;
+  const inicial = datos.invitacion !== undefined;
+  if (inicial && (!conInvitado() || typeof datos.invitacion !== "string" ||
+      datos.invitacion.length > 4096 || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(datos.invitacion)))
+    return responder(null, 401);
+  const token = inicial ? datos.invitacion : ctx.cookies.get(cookie)?.value;
   const usuario = token && await validar(token);
   if (!usuario) return responder(null, 401);
+  // Una invitación nunca puede cambiar la contraseña de la sesión del titular.
+  if (inicial && usuario.tecnico.administrador) return responder(null, 403);
   // Leer el método sólo después de validar este mismo JWT con Auth y la base.
-  const { amr } = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
+  const { amr, exp } = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
   const prueba = amr?.[0];
   const edad = Math.floor(Date.now() / 1000) - prueba?.timestamp;
   if (!["otp", "magiclink"].includes(prueba?.method) || !(edad >= -30 && edad <= 600))
     return responder(null, 403);
+  const restante = exp - Math.floor(Date.now() / 1000);
+  if (inicial && !(restante > 0)) return responder(null, 401);
   const { password } = datos;
   if (typeof password !== "string" || [...password.trim()].length < 15 || Buffer.byteLength(password) > 72)
     return responder(null, 422);
@@ -159,6 +167,7 @@ export async function guardarClave(ctx, datos) {
     const { data, error } = await usuario.client.rpc("renovar_clave_taller");
     if (error || data !== true) return responder(null, 409);
   }
+  if (inicial) ctx.cookies.set(cookie, token, { ...flags, maxAge: Math.min(3600, restante) });
   return responder({});
 }
 export async function ingresar(ctx, p) {
