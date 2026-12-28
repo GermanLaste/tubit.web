@@ -1,5 +1,13 @@
 # TuBit Técnico
 
+## Ingreso con contraseña
+
+En [el taller](https://tubit-tecnico.netlify.app/admin), elegí **Crear o recuperar contraseña**. Pedí el enlace y abrilo en el mismo navegador. Guardá una contraseña única de al menos 15 caracteres dentro de los siguientes 10 minutos. En los ingresos siguientes podés autocompletar tu correo y contraseña. El enlace también permite entrar sin cambiarla.
+
+El modo `clave-titular` requiere la 009 y la 013. La clave anterior del titular queda deshabilitada hasta renovarla desde un enlace verificado. Sólo el operador puede vincular una cuenta confirmada de Auth mediante `taller_privado.alta_invitado` en [invitado.sql](supabase/opcionales/invitado.sql). Configurá su correo en `TALLER_INVITADO` como secreto de producción. El invitado sólo ve las órdenes asignadas, sin acceso a fotos ni administración. Para revocar el acceso, deshabilitá su fila por UUID en la base. No otorgues permisos de infraestructura a un usuario del taller.
+
+Pruebas con datos ficticios en Node 24 mediante `node --test tests/almacenamiento.test.mjs tests/invitado.test.mjs tests/taller.test.mjs` y, tras compilar, `node tests/netlify.mjs --navegador`. Comprobación publicada sin enviar correos mediante `node tests/acceso-publicado.mjs --clave`.
+
 ## TuBit en Netlify Free
 
 Sitio [tubit-tecnico](https://tubit-tecnico.netlify.app/) en [Netlify](https://app.netlify.com/projects/tubit-tecnico). Para el despliegue continuo usá la rama `main` de [GermanLaste/tubit.web](https://github.com/GermanLaste/tubit.web) con la raíz del repositorio como base. `netlify.toml` define el comando `npm run build:netlify`, Node 24 y la salida `dist`. Verificá que el despliegue publicado corresponda al mismo commit que GitHub.
@@ -118,7 +126,7 @@ Configurá estas variables en el proceso servidor, sin prefijos `PUBLIC_` ni sec
 
 | Variable | Uso |
 | --- | --- |
-| `TALLER_ACCESO` | `correo-titular` con enlace de un uso, `solo-titular` con contraseña y autenticador. Ausente deja cerrado el panel. |
+| `TALLER_ACCESO` | `clave-titular` con contraseña y recuperación, `correo-titular` con enlace de un uso o `solo-titular` con contraseña y autenticador. Ausente deja cerrado el panel. |
 | `TALLER_CORREO` | Sólo producción, valor secreto para restringir el envío al correo del titular |
 | `TALLER_ORIGIN` | Origen HTTPS exacto del panel, sin barra final |
 | `TALLER_UID` | UUID del único administrador |

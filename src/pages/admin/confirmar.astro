@@ -1,5 +1,5 @@
 ---
-import { disponible, porCorreo, privado } from "../../server/acceso";
+import { disponible, porCorreo, porClave, privado } from "../../server/acceso";
 import "../../styles/panel.css";
 export const prerender = false;
 if (!disponible(Astro) || !porCorreo()) return new Response(null, { status: 404, headers: privado });
@@ -37,16 +37,25 @@ for (const [key, value] of Object.entries(privado)) Astro.response.headers.set(k
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ accion: "confirmarEnlace", datos: { codigo } }),
         });
-        if (res.ok) return location.replace("/admin");
+        if (res.ok) {
+          const form = document.querySelector("#nueva");
+          if (!form) return location.replace("/admin");
+          titulo.textContent = "Nueva contraseña";
+          mensaje.textContent = "Usá 15 caracteres o más. Podés guardarla en el gestor de tu dispositivo.";
+          form.hidden = false;
+          document.querySelector("#continuar").hidden = false;
+          titulo.focus();
+          return;
+        }
         if (res.status === 409) return aviso("Este navegador no tiene la solicitud. Usá el mismo perfil donde pediste el mail y permití las cookies de TuBit.");
         if (res.status === 401) return aviso("El enlace venció, ya se usó o corresponde a otra solicitud. Usá el último mail.");
-        if (res.status === 403) return aviso("El taller no autorizó esta cuenta. Revisá los permisos del titular.");
+        if (res.status === 403) return aviso("El taller no autorizó esta cuenta. Revisá los permisos con el titular.");
       } catch { /* No registrar el enlace ni el código. */ }
       aviso("No pudimos conectar con el taller. Revisá tu conexión antes de volver a intentarlo.");
     })();
   </script>
   <style>
-    #volver {
+    #volver, #continuar {
       display: inline-flex;
       align-items: center;
       min-height: 44px;
@@ -54,6 +63,7 @@ for (const [key, value] of Object.entries(privado)) Astro.response.headers.set(k
       text-underline-offset: 0.2em;
       font-weight: 700;
     }
+    #continuar { margin-top: 12px; }
   </style>
 </head>
 <body class="ingreso">
@@ -61,8 +71,53 @@ for (const [key, value] of Object.entries(privado)) Astro.response.headers.set(k
     <img src="/brand/marca.svg" width="54" height="54" alt="TuBit Técnico" />
     <h1 tabindex="-1">Verificando el enlace…</h1>
     <p role="status" id="mensaje"></p>
+    {porClave() && <>
+      <form method="post" id="nueva" hidden>
+        <label>Contraseña nueva<input name="password" type="password" required minlength="15" maxlength="72" autocomplete="new-password" aria-describedby="mensaje"/></label>
+        <label>Repetí la contraseña<input name="repetir" type="password" required maxlength="72" autocomplete="new-password"/></label>
+        <button class="principal">Guardar y entrar</button>
+        <p role="alert"></p>
+      </form>
+      <a id="continuar" href="/admin" hidden>Entrar sin cambiar la contraseña</a>
+    </>}
     <a id="volver" href="/admin/ingreso" hidden>Volver al ingreso</a>
     <noscript>Activá JavaScript para entrar al taller.</noscript>
   </main>
+  <script>
+    const form=document.querySelector<HTMLFormElement>("#nueva");
+    form?.addEventListener("submit", async e=>{
+      e.preventDefault();
+      const boton=form.querySelector("button")!;
+      if(boton.disabled) return;
+      const alerta=form.querySelector('[role="alert"]')!;
+      const clave=form.querySelector<HTMLInputElement>('[name="password"]')!;
+      const repetir=form.querySelector<HTMLInputElement>('[name="repetir"]')!;
+      if([...clave.value.trim()].length<15 || new TextEncoder().encode(clave.value).length>72){
+        alerta.textContent="Usá al menos 15 caracteres y hasta 72 bytes. Las tildes y emojis ocupan más espacio.";
+        return clave.focus();
+      }
+      if(clave.value!==repetir.value){
+        alerta.textContent="Las contraseñas no coinciden.";
+        return repetir.focus();
+      }
+      alerta.textContent="";
+      boton.disabled=true;
+      try {
+        const res=await fetch("/api/taller",{
+          method:"POST",redirect:"error",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({accion:"guardarClave",datos:{password:clave.value}}),
+        });
+        if(res.ok) return location.replace("/admin");
+        if(res.status===401 || res.status===403){
+          alerta.textContent="Pedí otro enlace para cambiar la contraseña. Tenés 10 minutos desde que lo abrís.";
+          document.querySelector<HTMLElement>("#volver")!.hidden=false;
+        } else if(res.status===409) alerta.textContent="La contraseña cambió, pero falta habilitarla en el taller. Podés entrar por correo.";
+        else if(res.status===422) alerta.textContent="Elegí una contraseña distinta y más segura.";
+        else if(res.status===429) alerta.textContent="Demasiados intentos. Probá más tarde con otro enlace.";
+        else throw Error();
+      } catch { alerta.textContent="No pudimos confirmar el cambio. Revisá la conexión y volvé a intentar."; }
+      boton.disabled=false;
+    });
+  </script>
 </body>
 </html>

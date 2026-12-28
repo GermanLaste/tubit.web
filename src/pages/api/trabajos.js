@@ -1,5 +1,6 @@
-import { disponible, sesion, origen, privado, responder } from "../../server/acceso";
+import { disponible, sesion, origen, privado, responder, ficticio } from "../../server/acceso";
 import { archivosDe, purgar } from "../../server/archivos";
+import { EntradaInvalida, leerFoto, leerJSON } from "../../server/entrada";
 import { preparar, limpiar, limite, uuid, derivar, publicable } from "../../server/imagenes";
 
 export const prerender = false;
@@ -8,6 +9,7 @@ export async function GET(ctx) {
   try {
     const user = await sesion(ctx);
     if (!user) return responder(null, 401);
+    if (!ficticio && !user.tecnico.administrador) return responder(null, 403);
     const dato = user.pases.leer(ctx.url.searchParams.get("pase"));
     if (!dato) return responder(null, 410);
     await user.rpc("leer", { orden: dato.orden, id: dato.id }, "trabajos");
@@ -29,23 +31,21 @@ export async function GET(ctx) {
   }
 }
 async function subir(request, rpc, archivo) {
-  const tam = Number(request.headers.get("content-length"));
-  if (tam > limite + 8192) return responder(null, 413);
-  const data = await request.formData(),
+  const data = await leerFoto(request, limite),
     orden = data.get("orden"),
     file = data.get("foto"),
     tipo = data.get("tipo");
   if (
-    !uuid.test(orden) ||
+    !uuid.test(orden) || data.getAll("foto").length !== 1 ||
     !file?.size ||
     file.size > limite ||
     !["Ingreso", "Proceso", "Resultado"].includes(tipo)
   )
     return responder(null, 422);
+  await rpc("ver", { orden });
   const bytes = Buffer.from(await file.arrayBuffer());
   const imagen = await preparar(bytes).catch(() => null);
   if (!imagen) return responder(null, 415);
-  await rpc("ver", { orden });
   const id = crypto.randomUUID();
   await archivo("original", id, "subir", bytes);
   try {
@@ -67,17 +67,13 @@ export async function POST(ctx) {
     if (!origen(ctx)) return responder(null, 403);
     const user = await sesion(ctx);
     if (!user) return responder(null, 401);
+    if (!ficticio && !user.tecnico.administrador) return responder(null, 403);
     const rpc = (accion, p) => user.rpc(accion, p, "trabajos");
     const archivo = archivosDe(user.client);
     const { request } = ctx;
     if (request.headers.get("content-type")?.startsWith("multipart/form-data"))
       return await subir(request, rpc, archivo);
-    if (
-      request.headers.get("content-type") !== "application/json" ||
-      Number(request.headers.get("content-length")) > 50000
-    )
-      return responder(null, 415);
-    const { accion, orden, id, tipo, datos, revision } = await request.json();
+    const { accion, orden, id, tipo, datos, revision } = await leerJSON(request);
     if (!user.tecnico.administrador && !["ver", "guardar", "clasificar"].includes(accion))
       return responder(null, 403);
     if (!uuid.test(orden)) return responder(null, 422);
@@ -119,6 +115,7 @@ export async function POST(ctx) {
     }
     return responder(null, 400);
   } catch (e) {
+    if (e instanceof EntradaInvalida) return responder(null, e.estado);
     if (e.code === "42501") return responder(null, 403);
     return responder(null, e.code?.match(/^(22|23|P0)/) ? 422 : 503);
   }

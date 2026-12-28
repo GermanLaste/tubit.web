@@ -52,11 +52,32 @@ test("Storage exige el método elegido por el titular y expone únicamente copia
     await negar(method, { amr:[] });
   }
   for (const method of ["password","recovery","anonymous"]) await negar(method);
+  const ahora = Math.floor(Date.now()/1000);
+  const clave = { amr:[{method:"password", timestamp:ahora}] };
+  await negar("password", clave);
+  const renovar = (method,timestamp) => ejecutar(db, async tx=>{
+    const claims={sub:tecnico,email,aal:"aal1",amr:[{method,timestamp}]};
+    await tx.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify(claims)]);
+    return (await tx.query("select public.renovar_clave_taller() as ok")).rows[0].ok;
+  });
+  assert.equal(await renovar("password",ahora),false);
+  assert.equal(await renovar("otp",ahora-700),false);
+  assert.equal(await renovar("otp",ahora),true);
+  clave.amr[0].timestamp=ahora+2;
+  assert.equal(await renovar("password",ahora+2),false);
+  assert.deepEqual(await entrar("password", clave), { cuenta:tecnico, fotos:3 });
+  assert.equal((await entrar("otp")).cuenta,tecnico);
+  for (const cambio of [{sub:crypto.randomUUID()}, {email:"otro@example.invalid"}, {phone:"1234"},
+    {aal:"aal2"}, {amr:[{method:"password",timestamp:ahora-1}]}, {amr:[{method:"password"}]},
+    {amr:[{method:"recovery",timestamp:ahora}]}]) await negar("password",{...clave,...cambio});
   assert.deepEqual(await leer(null), []);
   assert.deepEqual(await leer(tecnico, "aal2"), []);
   await db.query("update taller_privado.tecnicos set habilitado=false where id=$1", [tecnico]);
   await negar("otp");
-  await db.query("update taller_privado.tecnicos set correo_ingreso=null,habilitado=true where id=$1", [tecnico]);
+  await negar("password",clave);
+  await db.query("update taller_privado.tecnicos set clave_desde=null,habilitado=true where id=$1", [tecnico]);
+  await negar("password",clave);
+  await db.query("update taller_privado.tecnicos set correo_ingreso=null where id=$1", [tecnico]);
   await negar("magiclink");
   assert.equal((await leer(tecnico)).length, 3);
   // Simular una proyección de galería sin cargar fotos.

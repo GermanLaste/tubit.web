@@ -54,6 +54,7 @@ test("Compilado · la salida pública exige páginas conocidas y excluye copias 
     ["Banner.png","viejo"], ["antigua.html","plantilla"],
     ["privado.tubit","prueba"], ["base.sql","prueba"], ["archivo.key","prueba"],
     ["_astro/panel.js","sb_secret_simulada"], ["_astro/app.js","TALLER_CORREO"],
+    ["_astro/invitado.js","TALLER_INVITADO"],
   ]) {
     const ruta = join(dir, nombre);
     await writeFile(ruta, contenido);

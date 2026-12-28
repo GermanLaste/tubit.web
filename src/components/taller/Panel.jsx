@@ -59,7 +59,7 @@ const nav = [
   ["clientes", "Clientes", Users],
   ["equipo", "Equipo", Wrench],
 ];
-export default function Panel({ nombre, administrador, ficticio }) {
+export default function Panel({ nombre, administrador, ficticio, reparto }) {
   const [vista, ver] = useState(administrador ? "recibir" : "hoy"),
     [lista, listar] = useState(),
     [orden, abrir] = useState();
@@ -288,7 +288,7 @@ export default function Panel({ nombre, administrador, ficticio }) {
             {vista !== "hoy" && (
               <Ficha
                 key={orden.id}
-                {...{ orden, ocupado, administrador, gestionar, ficticio }}
+                {...{ orden, ocupado, administrador, gestionar, ficticio, reparto }}
                 tecnicos={lista.tecnicos}
                 atras={() => ver("hoy")}
                 imprimir={() => ver("papel")}
@@ -554,6 +554,7 @@ function Ficha({
   informe,
   administrador,
   ficticio,
+  reparto,
   gestionar,
   tecnicos,
 }) {
@@ -582,12 +583,12 @@ function Ficha({
         <p>
           {d.equipo} · {fecha(d.fecha)}
         </p>
-        {ficticio && administrador && <Asignacion {...{ orden, tecnicos, ocupado, gestionar }} />}
+        {reparto && administrador && <Asignacion {...{ orden, tecnicos, ocupado, gestionar }} />}
         <div className="filtros" role="group" aria-label="Secciones de la orden">
           {[
             ["Seguimiento", SlidersHorizontal],
             ["Informe", FileText],
-            ["Fotos y trabajo", Camera],
+            ...(administrador || ficticio ? [["Fotos y trabajo", Camera]] : []),
             ["Historial", Clock],
           ].map(([t, I]) => (
             <button
@@ -682,9 +683,9 @@ function Ficha({
             </p>
           ))}
         </div>
-        <div hidden={tab !== "Fotos y trabajo"}>
+        {(administrador || ficticio) && <div hidden={tab !== "Fotos y trabajo"}>
           <Fotos orden={orden.id} administrador={administrador} />
-        </div>
+        </div>}
       </div>
     </section>
   );

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { shot } from "./browser.mjs";
 
 // Ejecuta la función compilada sin llamadas reales a la red.
 const origin = "https://tubit.invalid";
@@ -8,9 +9,18 @@ let uid = titular;
 let confirmado = true;
 let envios = 0, canjes = 0, autorizado = true;
 const correo = "demo@example.invalid";
+const invitado = crypto.randomUUID(), invitacion = "invitado@example.invalid";
+let rolAdmin = true;
+const mailCuenta = () => uid === invitado ? invitacion : correo;
 const codigo = crypto.randomUUID();
+const prueba = (method, segundos=0) => "prueba." + Buffer.from(JSON.stringify({
+  amr:[{method,timestamp:Math.floor(Date.now()/1000)-segundos}],
+})).toString("base64url") + ".ficticia";
+const enlaceNuevo = prueba("otp"), enlaceViejo = prueba("magiclink", 700), porClave = prueba("password");
+let password = "Inicial de prueba 001", cambios = 0, intentos = 0;
+const nueva = "Nueva de prueba 002";
 const usuario = () => ({
-  id: uid, email: correo, email_confirmed_at: "2026-01-01T00:00:00Z",
+  id: uid, email: mailCuenta(), email_confirmed_at: "2026-01-01T00:00:00Z",
   factors: confirmado ? [{ id: factor, factor_type: "totp", status: "verified" }] : [],
 });
 const sesion = (token) => ({
@@ -18,20 +28,22 @@ const sesion = (token) => ({
 });
 Object.assign(process.env, {
   TALLER_ORIGIN: origin, TALLER_UID: titular, TUBIT_LOCAL: "ficticio",
-  SUPABASE_URL: "https://prueba.invalid", SUPABASE_PUBLISHABLE_KEY: "prueba",
+  SUPABASE_URL: "https://prueba.invalid", SUPABASE_PUBLISHABLE_KEY: "sb_publishable_prueba",
   CONTEXT: "production",
 });
 delete process.env.TALLER_ACCESO;
+delete process.env.TALLER_INVITADO;
 const inesperadas = [];
 globalThis.fetch = async (input, init) => {
   const req = new Request(input, init);
   const {origin, pathname} = new URL(req.url);
   if (origin !== "https://prueba.invalid") throw Error("Destino inesperado");
-  const permitido = req.headers.get("Authorization") === "Bearer segundo";
+  const token = req.headers.get("Authorization")?.slice(7);
+  const permitido = ["segundo",enlaceNuevo,enlaceViejo,porClave].includes(token);
   const params = new URL(req.url).searchParams;
   if (pathname === "/auth/v1/otp") {
     const body = await req.json();
-    assert.equal(body.email, correo);
+    assert.equal(body.email, mailCuenta());
     assert.equal(body.create_user, false);
     assert.equal(body.code_challenge_method, "s256");
     assert.ok(body.code_challenge);
@@ -42,7 +54,16 @@ globalThis.fetch = async (input, init) => {
     const body = await req.json();
     assert.ok(body.code_verifier);
     if (body.auth_code !== codigo || canjes++ > 0) return Response.json({message:"Vencido"}, {status:400});
-    return Response.json(sesion("segundo"));
+    return Response.json(sesion(process.env.TALLER_ACCESO==="clave-titular"?enlaceNuevo:"segundo"));
+  }
+  if (pathname === "/auth/v1/token" && process.env.TALLER_ACCESO==="clave-titular") {
+    intentos++;
+    assert.equal(params.get("grant_type"),"password");
+    const body=await req.json();
+    assert.equal(body.email,mailCuenta());
+    if(body.password==="esperar")return Response.json({message:"Límite"},{status:429});
+    if(body.password!==password)return Response.json({message:"Incorrecta"},{status:400});
+    return Response.json(sesion(porClave));
   }
   if (pathname === "/auth/v1/token") return Response.json(sesion("primero"));
   if (pathname === "/auth/v1/factors/" + factor + "/challenge")
@@ -52,14 +73,24 @@ globalThis.fetch = async (input, init) => {
     if (code === "123456" && challenge_id === "desafio") return Response.json(sesion("segundo"));
     return Response.json({message: "Código incorrecto"}, {status: 422});
   }
+  if (pathname === "/auth/v1/user" && req.method==="PUT") {
+    assert.equal(token,enlaceNuevo);
+    assert.equal(req.headers.get("apikey"),process.env.SUPABASE_PUBLISHABLE_KEY);
+    assert.deepEqual(await req.json(),{password:nueva});
+    cambios++;
+    password=nueva;
+    return Response.json(usuario());
+  }
   if (pathname === "/auth/v1/user" && permitido) return Response.json(usuario());
+  if (pathname === "/rest/v1/rpc/renovar_clave_taller" && token===enlaceNuevo && uid===titular)
+    return Response.json(true);
   if (pathname === "/rest/v1/rpc/taller" && permitido) {
     const {accion} = await req.json();
     if (!autorizado) return Response.json({code:"42501"}, {status:403});
-    if (accion === "sesion") return Response.json({ id: uid, administrador: true, nombre: "Prueba" });
+    if (accion === "sesion") return Response.json({ id: uid, administrador: rolAdmin, nombre: "Prueba" });
     if (accion === "hoy") return Response.json({
-      ordenes: [], borradores: [], clientes: [], yo: titular,
-      tecnicos: [{id:titular, nombre:"Prueba", administrador:true, habilitado:true}],
+      ordenes: [], borradores: [], clientes: [], yo: uid,
+      tecnicos: [{id:uid, nombre:"Prueba", administrador:rolAdmin, habilitado:true}],
     });
   }
   inesperadas.push(pathname);
@@ -80,9 +111,18 @@ process.env.TALLER_ACCESO = "solo-titular";
 process.env.CONTEXT = "deploy-preview";
 assert.equal((await pedir("/admin/ingreso")).status, 404);
 process.env.CONTEXT = "production";
+for (const clave of ["", "sb_secret_simulada", "service_role"]) {
+  process.env.SUPABASE_PUBLISHABLE_KEY = clave;
+  assert.equal((await pedir("/admin/ingreso")).status, 404);
+  assert.equal((await pedir("/api/galeria")).status, 404);
+}
+process.env.SUPABASE_PUBLISHABLE_KEY = "sb_publishable_prueba";
 assert.equal((await pedir("https://otro.invalid/admin/ingreso")).status, 404);
 const form = await pedir("/admin/ingreso");
 assert.equal(form.status, 200);
+assert.match(form.headers.get("content-security-policy"), /frame-ancestors 'none'/);
+assert.equal((await pedir("/api/taller", {accion:"hoy", datos:null})).status, 400);
+assert.equal((await pedir("/api/taller", {accion:"hoy", datos:{consulta:"a".repeat(50000)}})).status, 413);
 assert.doesNotMatch(await form.text(), /Perfil de prueba|taller de prueba/);
 assert.equal((await pedir("/admin")).status, 303);
 assert.equal((await pedir("/api/trabajos")).status, 401);
@@ -159,6 +199,62 @@ for (const caso of ["otro", "inhabilitado", "titular", "repetido"]) {
     assert.equal((await pedir("/admin",undefined,"__Host-taller=segundo")).status,303);
   }
 }
+const guardar = (token, password=nueva, desde=origin)=>pedir("/api/taller",
+  {accion:"guardarClave",datos:{password,email:"otro@example.invalid"}},token && "__Host-taller="+token,desde);
+const entrar = (password,email=correo)=>pedir("/api/taller",{accion:"ingresarConClave",datos:{email,password}});
+assert.equal((await guardar(enlaceNuevo)).status,404);
+assert.equal((await entrar(password)).status,404);
+process.env.TALLER_ACCESO="clave-titular";
+const pagina=await (await pedir("/admin/ingreso")).text();
+assert.match(pagina,/Crear o recuperar contraseña/);
+assert.doesNotMatch(pagina,/demo@example|Código del autenticador|Perfil de prueba/);
+assert.equal((await entrar(password,"otro@example.invalid")).status,401);
+assert.equal(intentos,0);
+assert.equal((await guardar()).status,401);
+autorizado=false;
+assert.equal((await guardar(enlaceNuevo)).status,401);
+assert.equal((await entrar(password)).status,401);
+autorizado=true;
+uid=crypto.randomUUID();
+assert.equal((await entrar(password)).status,401);
+assert.equal((await guardar(enlaceNuevo)).status,401);
+uid=titular;
+assert.equal((await guardar(enlaceNuevo,nueva,"https://otro.invalid")).status,403);
+assert.equal((await guardar(enlaceViejo)).status,403);
+assert.equal((await guardar(porClave)).status,403);
+assert.equal((await guardar(enlaceNuevo,"corta")).status,422);
+assert.equal((await guardar(enlaceNuevo,"á".repeat(37))).status,422);
+assert.equal((await entrar("esperar")).status,429);
+assert.equal(cambios,0);
+const anterior=password;
+assert.equal((await guardar(enlaceNuevo)).status,200);
+assert.equal(cambios,1);
+assert.equal((await entrar(anterior)).status,401);
+const acceso=await entrar(nueva," DEMO@example.invalid ");
+assert.equal(acceso.status,200);
+assert.deepEqual(await acceso.json(),{});
+for(const flag of ["Secure","HttpOnly","SameSite=Strict","Max-Age=3600"])
+  assert.ok(acceso.headers.get("set-cookie").includes(flag));
+assert.equal((await pedir("/admin",undefined,"__Host-taller="+porClave)).status,200);
+uid=invitado;
+assert.equal((await entrar(nueva,invitacion)).status,401);
+process.env.TALLER_INVITADO=invitacion;
+assert.equal((await entrar(nueva,invitacion)).status,401); // Nunca aceptar un segundo administrador.
+rolAdmin=false;
+const invitadoActivo=await entrar(nueva,invitacion);
+assert.equal(invitadoActivo.status,200);
+const paseInvitado=invitadoActivo.headers.get("set-cookie").split(";")[0];
+assert.equal((await pedir("/admin",undefined,paseInvitado)).status,200);
+assert.equal((await pedir("/api/taller",{accion:"hoy",datos:{seccion:"inicio"}},paseInvitado)).status,200);
+for(const accion of ["altaTecnico","asignar","habilitarTecnico","recibir","equipos","borrador"])
+  assert.equal((await pedir("/api/taller",{accion},paseInvitado)).status,403);
+assert.equal((await pedir("/api/taller",{accion:"hoy",datos:{seccion:"clientes"}},paseInvitado)).status,403);
+assert.equal((await pedir("/api/trabajos",{accion:"ver"},paseInvitado)).status,403);
+assert.equal((await pedir("/api/trabajos",undefined,paseInvitado)).status,403);
+delete process.env.TALLER_INVITADO;
+assert.equal((await pedir("/admin",undefined,paseInvitado)).status,303);
+uid=titular;
+rolAdmin=true;
 assert.deepEqual(inesperadas, []);
 console.log("Netlify local · sin demo, origen, titular, MFA, enlace, reintentos, sesiones, cierre y permisos con Auth simulado OK");
 
@@ -167,8 +263,10 @@ if (process.argv.includes("--navegador")) {
   autorizado=true;
   const browser=await chromium.launch({channel:process.platform==="win32"?"msedge":undefined});
   try {
-    for(const w of [1366,390]){
-      const movil=w===390;
+    for(const [w,clave,visita] of [[1366,false],[390,false],[360,true],[390,true],[768,true],[1440,true],[390,true,true]]){
+      process.env.TALLER_ACCESO=clave?"clave-titular":"correo-titular";
+      password=anterior;
+      const movil=w<=390;
       const ctx=await browser.newContext({baseURL:origin,viewport:{width:w,height:movil?844:768},isMobile:movil,hasTouch:movil,reducedMotion:'reduce'});
       const page=await ctx.newPage();
       envios=0;canjes=0;
@@ -191,11 +289,75 @@ if (process.argv.includes("--navegador")) {
         return route.fulfill({status:r.status,headers:hs,body:await r.text()});
       });
       await page.goto('/admin/ingreso');
-      await page.getByRole('textbox').fill(correo);
+      const mail=page.getByLabel("Correo del taller");
+      if(visita){
+        uid=invitado;
+        rolAdmin=false;
+        process.env.TALLER_INVITADO=invitacion;
+        await mail.fill(invitacion);
+        await page.getByLabel("Contraseña",{exact:true}).fill(password);
+        await page.keyboard.press("Enter");
+        await page.waitForURL(origin+"/admin");
+        await page.getByRole("button",{name:"Órdenes",exact:true}).waitFor();
+        assert.equal(await page.getByRole("button",{name:/Mostrador|Clientes|Equipo|Recibir equipo/i}).count(),0);
+        await shot(page,"invitado",w);
+        assert.deepEqual(errores,[]);
+        await ctx.close();
+        console.log(w,"px - invitado sin controles administrativos OK");
+        continue;
+      }
+      const foco=loc=>loc.evaluate(el=>el===document.activeElement);
+      const comprobar=async nombre=>{
+        await shot(page,nombre,w);
+        await page.addScriptTag({path:"node_modules/axe-core/axe.min.js"});
+        assert.deepEqual(await page.evaluate(async ()=>(await window.axe.run()).violations.map(v=>v.id)),[]);
+      };
+      if(clave){
+        await comprobar("ingreso-clave");
+        const recuperar=page.getByRole("button",{name:"Crear o recuperar contraseña"});
+        for(const control of [mail,page.getByLabel("Contraseña",{exact:true}),
+          page.getByRole("button",{name:"Entrar al taller"}),recuperar]){
+          await page.keyboard.press("Tab");
+          assert.ok(await foco(control));
+          assert.ok((await control.boundingBox()).height>=44);
+        }
+        if(movil) await recuperar.tap();
+        else await page.keyboard.press("Enter");
+        assert.ok(await foco(mail));
+        assert.ok(await page.locator('[name="password"]').isDisabled());
+      }
+      await mail.fill(correo);
       await page.getByRole('button',{name:'Recibir enlace por mail'}).click();
       await page.getByText('Revisá tu correo').waitFor();
       await page.goto('https://correo.invalid/');
       await page.getByRole('link',{name:'Sign in'}).click();
+      if(clave){
+        await page.getByRole("heading",{name:"Nueva contraseña"}).waitFor();
+        assert.equal(page.url(),origin+"/admin/confirmar");
+        await comprobar("ingreso-recuperar");
+        const repetir=page.getByLabel("Repetí la contraseña");
+        await page.keyboard.press("Tab");
+        assert.ok(await foco(page.getByLabel("Contraseña nueva")));
+        await page.keyboard.type(nueva);
+        await repetir.fill("distinta");
+        await page.keyboard.press("Enter");
+        await page.getByText("Las contraseñas no coinciden.").waitFor();
+        assert.ok(await foco(repetir));
+        await repetir.fill(nueva);
+        if(movil) await page.getByRole("button",{name:"Guardar y entrar"}).tap();
+        else await page.keyboard.press("Enter");
+        await page.waitForURL(origin+"/admin");
+        assert.equal(password,nueva);
+        await page.getByRole("button",{name:"Desde WhatsApp",exact:true}).waitFor({timeout:10000});
+        await page.getByRole("button",{name:"Salir",exact:true}).click();
+        await page.waitForURL(origin+"/admin/ingreso");
+        assert.ok((await ctx.cookies()).every(c=>!c.name.startsWith("__Host-taller")));
+        await mail.fill(correo);
+        await page.getByLabel("Contraseña",{exact:true}).fill(nueva);
+        if(movil) await page.getByRole("button",{name:"Entrar al taller"}).tap();
+        else await page.keyboard.press("Enter");
+        assert.equal(envios,1);
+      }
       await page.waitForURL(origin+'/admin');
       await page.getByText('Mostrador',{exact:true}).first().waitFor({timeout:10000});
       await page.getByRole('button',{name:'Desde WhatsApp',exact:true}).waitFor({timeout:10000});
@@ -204,7 +366,8 @@ if (process.argv.includes("--navegador")) {
       assert.ok(cookies.some(c=>c.name==='__Host-taller'&&c.secure&&c.httpOnly&&c.sameSite==='Strict'));
       assert.ok(cookies.every(c=>c.name!=='__Host-taller-enlace'));
       assert.deepEqual(errores,[]);
-      console.log(w,'px - ingreso desde correo externo simulado hasta Mostrador OK');
+      assert.equal(await page.evaluate(()=>sessionStorage.length+localStorage.length),0);
+      console.log(w,clave?'px - recuperación y contraseña hasta Mostrador OK':'px - ingreso desde correo externo simulado hasta Mostrador OK');
       await ctx.close();
     }
   }finally{await browser.close()}

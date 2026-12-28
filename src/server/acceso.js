@@ -14,15 +14,31 @@ export const privado = {
   "Referrer-Policy": "no-referrer",
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
+  "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; img-src 'self' data: blob:; connect-src 'self'",
+  "Permissions-Policy": "geolocation=(), microphone=(), payment=()",
 };
 export function responder(data, status = 200) {
   return Response.json(data, { status, headers: privado });
 }
+export function porClave() {
+  return !ficticio && process.env.TALLER_ACCESO === "clave-titular";
+}
 export function porCorreo() {
-  return !ficticio && process.env.TALLER_ACCESO === "correo-titular";
+  return porClave() || (!ficticio && process.env.TALLER_ACCESO === "correo-titular");
 }
 function correoTitular() {
   return process.env.TALLER_CORREO?.trim().toLowerCase();
+}
+function correoInvitado() {
+  const correo = process.env.TALLER_INVITADO?.trim().toLowerCase();
+  return porClave() && correo !== correoTitular() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo || "")
+    ? correo : null;
+}
+export function conInvitado() {
+  return !!correoInvitado();
+}
+function autorizado(email) {
+  return !!email && (email === correoTitular() || email === correoInvitado());
 }
 export function disponible({ url }) {
   if (ficticio) return url.hostname === "127.0.0.1";
@@ -37,7 +53,7 @@ export function disponible({ url }) {
     url.origin === TALLER_ORIGIN &&
     /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(TALLER_UID || "") &&
     !!SUPABASE_URL?.startsWith("https://") &&
-    !!SUPABASE_PUBLISHABLE_KEY
+    /^sb_publishable_[\w-]+$/.test(SUPABASE_PUBLISHABLE_KEY || "")
   );
 }
 export function origen({ request, url }) {
@@ -45,7 +61,7 @@ export function origen({ request, url }) {
 }
 export function supabase(token, storage) {
   const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = process.env;
-  if (!SUPABASE_URL?.startsWith("https://") || !SUPABASE_PUBLISHABLE_KEY)
+  if (!SUPABASE_URL?.startsWith("https://") || !/^sb_publishable_[\w-]+$/.test(SUPABASE_PUBLISHABLE_KEY || ""))
     throw Error("Falta configuración");
   return createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     auth: {
@@ -70,9 +86,9 @@ function intercambio(inicial = null) {
 }
 export async function pedirEnlace(ctx, datos) {
   if (!porCorreo() || !origen(ctx)) return responder(null, 404);
-  const email = correoTitular();
   if (typeof datos?.email !== "string" || datos.email.length > 254) return responder(null, 400);
-  if (datos.email.trim().toLowerCase() !== email) return responder({}, 202);
+  const email = datos.email.trim().toLowerCase();
+  if (!autorizado(email)) return responder({}, 202);
   const intento = intercambio();
   const { error } = await intento.auth.signInWithOtp({
     email, options: { shouldCreateUser: false, emailRedirectTo: ctx.url.origin + "/admin/confirmar" },
@@ -90,11 +106,59 @@ export async function confirmarEnlace(ctx, datos) {
   const { auth } = intercambio(verificador);
   const { data, error } = await auth.exchangeCodeForSession(codigo);
   if (error || !data.session) return responder(null, error?.status >= 500 ? 503 : 401);
-  if (data.user?.id !== process.env.TALLER_UID) return responder(null, 403);
   const { access_token: token, expires_in } = data.session;
-  if (!token || !expires_in || !(await validar(token))) return responder(null, 403);
+  if (!token || !expires_in || !data.user?.id || (await validar(token))?.tecnico.id !== data.user.id)
+    return responder(null, 403);
   ctx.cookies.delete(temporal, flags);
   ctx.cookies.set(cookie, token, { ...flags, maxAge: Math.min(3600, expires_in) });
+  return responder({});
+}
+export async function ingresarConClave(ctx, datos) {
+  if (!porClave() || !origen(ctx)) return responder(null, 404);
+  const { password } = datos;
+  const email = typeof datos.email === "string" && datos.email.trim().toLowerCase();
+  if (!autorizado(email) || email.length > 254 ||
+      typeof password !== "string" || !password || password.length > 256)
+    return responder(null, 401);
+  const { data, error } = await supabase().auth.signInWithPassword({ email, password });
+  if (error) return responder(null, error.status === 429 ? 429 : error.status >= 500 ? 503 : 401);
+  const { access_token: token, expires_in } = data.session || {};
+  if (!token || !(expires_in > 0) || !data.user?.id || data.user.email?.toLowerCase() !== email ||
+      (await validar(token))?.tecnico.id !== data.user.id)
+    return responder(null, 401);
+  ctx.cookies.set(cookie, token, { ...flags, maxAge: Math.min(3600, expires_in) });
+  return responder({});
+}
+
+export async function guardarClave(ctx, datos) {
+  if (!porClave() || !origen(ctx)) return responder(null, 404);
+  const token = ctx.cookies.get(cookie)?.value;
+  const usuario = token && await validar(token);
+  if (!usuario) return responder(null, 401);
+  // Leer el método sólo después de validar este mismo JWT con Auth y la base.
+  const { amr } = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
+  const prueba = amr?.[0];
+  const edad = Math.floor(Date.now() / 1000) - prueba?.timestamp;
+  if (!["otp", "magiclink"].includes(prueba?.method) || !(edad >= -30 && edad <= 600))
+    return responder(null, 403);
+  const { password } = datos;
+  if (typeof password !== "string" || [...password.trim()].length < 15 || Buffer.byteLength(password) > 72)
+    return responder(null, 422);
+  // Auth REST permite usar sólo el token verificado, sin guardar uno de renovación.
+  const r = await fetch(new URL("/auth/v1/user", process.env.SUPABASE_URL), {
+    method: "PUT", redirect: "error", cache: "no-store",
+    headers: {
+      apikey: process.env.SUPABASE_PUBLISHABLE_KEY,
+      Authorization: "Bearer " + token, "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ password }),
+  });
+  if (!r.ok) return responder(null, [401, 403, 422, 429].includes(r.status) ? r.status : 503);
+  if ((await r.json()).id !== usuario.tecnico.id) return responder(null, 503);
+  if (usuario.tecnico.administrador) {
+    const { data, error } = await usuario.client.rpc("renovar_clave_taller");
+    if (error || data !== true) return responder(null, 409);
+  }
   return responder({});
 }
 export async function ingresar(ctx, p) {
@@ -147,9 +211,13 @@ export function invalidarPrueba(uid) {
 async function validar(token) {
   const client = supabase(token);
   const { data, error } = await client.auth.getUser(token);
-  if (error || !data.user || data.user.id !== process.env.TALLER_UID) return null;
-  if (porCorreo() && (data.user.email?.toLowerCase() !== correoTitular() || !data.user.email_confirmed_at))
-    return null;
+  if (error || !data.user?.id) return null;
+  const titular = data.user.id === process.env.TALLER_UID;
+  if (!titular && !conInvitado()) return null;
+  if (porCorreo()) {
+    const esperado = titular ? correoTitular() : correoInvitado();
+    if (!esperado || data.user.email?.toLowerCase() !== esperado || !data.user.email_confirmed_at) return null;
+  }
   const rpc = async (accion, p = {}, nombre = "taller") => {
     const res = await client.rpc(nombre, { accion, p });
     if (res.error) throw res.error;
@@ -163,7 +231,7 @@ async function validar(token) {
     if (e.code === "42501") return null;
     throw e;
   }
-  if (tecnico?.id !== data.user.id || tecnico.administrador !== true) return null;
+  if (tecnico?.id !== data.user.id || tecnico.administrador !== titular) return null;
   return { rpc, client, tecnico, pases: crearPases(token) };
 }
 export async function sesion(ctx) {

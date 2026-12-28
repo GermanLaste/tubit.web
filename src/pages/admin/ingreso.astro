@@ -1,10 +1,11 @@
 ---
-import { disponible, ficticio, privado, porCorreo } from "../../server/acceso";
+import { disponible, ficticio, privado, porCorreo, porClave } from "../../server/acceso";
 import "../../styles/panel.css";
 export const prerender=false;
 if (!disponible(Astro)) return new Response(null, { status: 404, headers: privado });
 for(const [key,value] of Object.entries(privado)) Astro.response.headers.set(key,value);
 const enlace = porCorreo();
+const clave = porClave();
 const perfiles=import.meta.env.DEV && ficticio && Astro.url.hostname==="127.0.0.1"
   ? await (await import("../../server/local.mjs")).perfilesFicticios() : [];
 ---
@@ -16,7 +17,7 @@ const perfiles=import.meta.env.DEV && ficticio && Astro.url.hostname==="127.0.0.
 <body class="ingreso"><main>
   <img src="/brand/marca.svg" width="54" height="54" alt="TuBit Técnico" />
   <h1>Acceso al taller</h1>
-  <form method="post" data-accion={enlace ? "enlace" : "ingresar"}>
+  <form method="post" data-accion={clave ? "ingresarConClave" : enlace ? "enlace" : "ingresar"}>
     {ficticio ? <><input type="hidden" name="modo" value="prueba"/><p>Entorno local de prueba. Usá sólo datos ficticios.</p>
       {perfiles.length>1 && <label>Perfil de prueba
         <select name="perfil" style="color: var(--ink)">
@@ -24,52 +25,75 @@ const perfiles=import.meta.env.DEV && ficticio && Astro.url.hostname==="127.0.0.
         </select>
       </label>}
     </> : enlace ? <>
-      <p>Pedí un enlace de un solo uso. Abrilo en este mismo navegador para entrar.</p>
-      <label>Correo del taller<input type="email" required maxlength="254" name="email" autocomplete="email" autocapitalize="none" spellcheck="false"/></label>
+      <p id="ayuda" hidden={clave}>Pedí un enlace de un solo uso. Abrilo en este mismo navegador para {clave ? "crear o cambiar tu contraseña" : "entrar"}.</p>
+      <label>Correo del taller<input type="email" required maxlength="254" name="email" autocomplete={clave ? "username" : "email"} autocapitalize="none" spellcheck="false"/></label>
+      {clave && <label id="secreto">Contraseña<input type="password" required name="password" maxlength="256" autocomplete="current-password"/></label>}
     </> : <>
       <label>Correo<input type="email" required name="email" autocomplete="username"/></label>
       <label>Contraseña<input type="password" required name="password" autocomplete="current-password"/></label>
       <label>Código del autenticador<input name="codigo" inputmode="numeric" pattern="[0-9]{6}" required autocomplete="one-time-code"/></label>
     </>}
-    <button class="principal">{ficticio?"Entrar al taller de prueba":enlace?"Recibir enlace por mail":"Ingresar"}</button>
+    <button class="principal">{ficticio?"Entrar al taller de prueba":clave?"Entrar al taller":enlace?"Recibir enlace por mail":"Ingresar"}</button>
     <p role="alert"></p>
+    {clave && <button type="button" id="alternar">Crear o recuperar contraseña</button>}
   </form>
   {enlace && <section id="enviado" hidden>
     <h2 tabindex="-1">Revisá tu correo</h2>
-    <p>Si es el correo del titular, vas a recibir un mail de Supabase. Tocá <strong>Sign in</strong> en este mismo navegador. Si no aparece, revisá el spam.</p>
+    <p>Si el correo está habilitado, vas a recibir un mail de Supabase. Tocá <strong>Sign in</strong> en este mismo navegador. Si no aparece, revisá el spam.</p>
     <button type="button" class="principal">Volver al ingreso</button>
   </section>}
 </main>
 <style>
   #enviado h2 { margin-bottom: 14px; }
+  #alternar { color: var(--lime); border: 0; margin-top: 0; text-decoration: underline; text-underline-offset: 4px; }
+  #alternar:hover { background: transparent; color: var(--ivory); }
 </style>
 <script>
   const form=document.querySelector("form")!;
   const enviado=document.querySelector<HTMLElement>("#enviado");
+  const button=form.querySelector("button")!;
+  const alternar=form.querySelector<HTMLButtonElement>("#alternar");
+  const alert=form.querySelector('[role="alert"]')!;
+  function cambiar(recuperar:boolean) {
+    if(!alternar) return;
+    const secreto=form.querySelector<HTMLElement>("#secreto")!;
+    const input=secreto.querySelector("input")!;
+    input.value="";
+    input.disabled=secreto.hidden=recuperar;
+    form.querySelector<HTMLElement>("#ayuda")!.hidden=!recuperar;
+    form.dataset.accion=recuperar?"enlace":"ingresarConClave";
+    button.textContent=recuperar?"Recibir enlace por mail":"Entrar al taller";
+    alternar.textContent=recuperar?"Volver al ingreso":"Crear o recuperar contraseña";
+    alert.textContent="";
+    form.querySelector("input")?.focus();
+  }
+  alternar?.addEventListener("click",()=>cambiar(form.dataset.accion!=="enlace"));
   enviado?.querySelector("button")?.addEventListener("click",()=>{
     enviado.hidden=true;
     form.hidden=false;
+    cambiar(false);
     form.querySelector("input")?.focus();
   });
   form.onsubmit=async e=>{
     e.preventDefault();
-    const button=form.querySelector("button")!;
     if(button.disabled)return;
     button.disabled=true;
-    const alert=form.querySelector('[role="alert"]')!;
+    if(alternar) alternar.disabled=true;
+    const porMail=form.dataset.accion==="enlace";
     alert.textContent="";
     try{
-      const res=await fetch("/api/taller",{method:"POST",headers:{"Content-Type":"application/json"},
+      const res=await fetch("/api/taller",{method:"POST",redirect:"error",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({accion:form.dataset.accion,datos:Object.fromEntries(new FormData(form))})});
-      if(res.ok && enviado){
+      if(res.ok && enviado && porMail){
         form.hidden=true;
         enviado.hidden=false;
         enviado.querySelector("h2")?.focus();
       }else if(res.ok){location.replace("/admin");return}
-      else if(res.status===429) alert.textContent="Se alcanzó el límite de envíos. Revisá el último mail o probá más tarde.";
-      else if(res.status===401) alert.textContent="Revisá la cuenta y el código de seguridad."
+      else if(res.status===429) alert.textContent=porMail?"Se alcanzó el límite de envíos. Revisá el último mail o probá más tarde.":"Demasiados intentos. Volvé a probar más tarde.";
+      else if(res.status===401) alert.textContent=alternar?"Revisá el correo y la contraseña. Si es tu primera vez, creá una contraseña.":"Revisá la cuenta y el código de seguridad."
       else throw Error();
     }catch{alert.textContent="No pudimos abrir la sesión. Revisá la configuración o volvé a intentar."}
     button.disabled=false;
+    if(alternar) alternar.disabled=false;
   }
 </script></body></html>

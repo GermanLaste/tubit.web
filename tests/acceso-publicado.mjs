@@ -5,6 +5,7 @@ import { chromium } from "playwright";
 const base = "https://tubit-tecnico.netlify.app";
 const cerrado = process.argv.includes("--cerrado");
 const enlace = process.argv.includes("--correo");
+const clave = process.argv.includes("--clave");
 const browser = await chromium.launch({
   channel: process.platform === "win32" ? "msedge" : undefined,
 });
@@ -33,7 +34,7 @@ try {
       assert.equal(page.url(), base + "/admin/ingreso");
       await page.evaluate(() => document.fonts.ready);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-      for (const campo of enlace ? ["email"] : ["email", "password", "codigo"]) {
+      for (const campo of enlace ? ["email"] : clave ? ["email","password"] : ["email", "password", "codigo"]) {
         const input = page.locator('input[name="' + campo + '"]');
         assert.ok(await input.isVisible());
         assert.ok(await input.evaluate(el => el.required));
@@ -41,7 +42,13 @@ try {
         else await page.keyboard.press("Tab");
         assert.ok(await input.evaluate(el => el === document.activeElement));
       }
-      if (enlace) {
+      if (clave) {
+        assert.equal(await page.locator('[name="password"]').getAttribute("autocomplete"),"current-password");
+        assert.equal(await page.locator('[name="email"]').getAttribute("autocomplete"),"username");
+        await page.getByRole("button",{name:"Crear o recuperar contraseña"}).click();
+        assert.ok(await page.locator('[name="password"]').isDisabled());
+        assert.ok(await page.getByRole("button",{name:"Recibir enlace por mail"}).isVisible());
+      } else if (enlace) {
         assert.equal(await page.locator('[name="password"],[name="codigo"]').count(), 0);
         assert.ok(await page.getByRole("button", {name:"Recibir enlace por mail"}).isVisible());
         const vuelta = await page.goto("/admin/confirmar");

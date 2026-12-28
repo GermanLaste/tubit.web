@@ -4,7 +4,7 @@ import {shot} from "./browser.mjs";
 const origin = "https://tubit.invalid";
 Object.assign(process.env, {
   TALLER_ORIGIN:origin, CONTEXT:"production", TALLER_UID:crypto.randomUUID(),
-  TALLER_ACCESO: "correo-titular", TALLER_CORREO:"demo@example.invalid", SUPABASE_URL:"https://prueba.invalid", SUPABASE_PUBLISHABLE_KEY:"prueba"
+  TALLER_ACCESO: "correo-titular", TALLER_CORREO:"demo@example.invalid", SUPABASE_URL:"https://prueba.invalid", SUPABASE_PUBLISHABLE_KEY:"sb_publishable_prueba"
 });
 const {default:handler}=await import("../.netlify/v1/functions/ssr/ssr.mjs");
 const browser=await chromium.launch({channel:process.platform==="win32"?"msedge":undefined});

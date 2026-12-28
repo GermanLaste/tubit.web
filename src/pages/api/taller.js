@@ -2,6 +2,9 @@ import {
   sesion,
   disponible,
   ingresar,
+  ingresarConClave,
+  guardarClave,
+  conInvitado,
   pedirEnlace,
   confirmarEnlace,
   salir,
@@ -11,6 +14,7 @@ import {
   invalidarPrueba,
 } from "../../server/acceso";
 import { whatsapp } from "../../lib/contacto";
+import { EntradaInvalida, leerJSON } from "../../server/entrada";
 
 export const prerender = false;
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -39,11 +43,11 @@ export async function ALL(ctx) {
   try {
     if (request.method !== "POST") return responder(null, 401);
     if (!origen(ctx)) return responder(null, 403);
-    if (request.headers.get("content-type") !== "application/json") return responder(null, 415);
-    if (Number(request.headers.get("content-length")) > 50000) return responder(null, 413);
-    const { accion, datos = {} } = await request.json();
+    const { accion, datos = {} } = await leerJSON(request);
     if (accion === "enlace") return await pedirEnlace(ctx, datos);
     if (accion === "confirmarEnlace") return await confirmarEnlace(ctx, datos);
+    if (accion === "ingresarConClave") return await ingresarConClave(ctx, datos);
+    if (accion === "guardarClave") return await guardarClave(ctx, datos);
     if (accion === "ingresar")
       return (await ingresar(ctx, datos)) ? responder({}) : responder(null, 401);
     if (accion === "salir") {
@@ -52,7 +56,8 @@ export async function ALL(ctx) {
     }
     const usuario = await sesion(ctx);
     if (!usuario) return responder(null, 401);
-    if (!ficticio && ["altaTecnico", "habilitarTecnico", "asignar"].includes(accion))
+    if (!ficticio && (["altaTecnico", "habilitarTecnico"].includes(accion) ||
+        (accion === "asignar" && !conInvitado())))
       return responder(null, 403);
     if (
       !usuario.tecnico.administrador &&
@@ -99,6 +104,7 @@ export async function ALL(ctx) {
         return responder(null, 422);
       return responder(await usuario.rpc(accion, { clienteId: datos.clienteId }, "equipos_cliente"));
     }
+    if (accion === "hoy" && !usuario.tecnico.administrador && datos.seccion && datos.seccion !== "inicio") return responder(null, 403);
     if (!["hoy", "borrador", "recibir", "ficha", "estado"].includes(accion)) return responder(null, 400);
     const p = {};
     for (const [key, max] of Object.entries(limites)) {
@@ -121,6 +127,7 @@ export async function ALL(ctx) {
     }
     return responder(await usuario.rpc(accion, p));
   } catch (err) {
+    if (err instanceof EntradaInvalida) return responder(null, err.estado);
     if (err.code === "PT409") return responder(null, 409);
     if (err.code === "42501") return responder(null, 403);
     if (err.code?.match(/^(22|23|P0)/)) return responder(null, 422);
