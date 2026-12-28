@@ -17,6 +17,7 @@ for (const [key, value] of Object.entries(privado)) Astro.response.headers.set(k
     (async () => {
       const params = new URLSearchParams(location.search);
       const codigo = params.get("code");
+      const invitacion = new URLSearchParams(location.hash.slice(1)).get("type") === "invite";
       history.replaceState(null, "", "/admin/confirmar");
       await new Promise(resolve => document.addEventListener("DOMContentLoaded", resolve, { once: true }));
       const titulo = document.querySelector("h1");
@@ -28,6 +29,17 @@ for (const [key, value] of Object.entries(privado)) Astro.response.headers.set(k
         titulo.focus();
       }
       if (!codigo) {
+        // La invitación de Auth no es el enlace PKCE solicitado desde TuBit.
+        // Descartar el fragmento y solicitar un enlace nuevo en este navegador.
+        if (invitacion && !params.has("error")) {
+          titulo.textContent = "Invitación al taller";
+          mensaje.textContent = "Para elegir tu contraseña, entrá con el correo al que llegó la invitación. Elegí Crear o recuperar contraseña y abrí el nuevo enlace en este navegador.";
+          const volver = document.querySelector("#volver");
+          volver.textContent = "Ir al ingreso";
+          volver.hidden = false;
+          titulo.focus();
+          return;
+        }
         return aviso(params.has("error") ? "El enlace venció o ya se usó. Pedí uno nuevo."
           : "Falta el código del enlace. Abrí el botón Sign in del último correo.");
       }

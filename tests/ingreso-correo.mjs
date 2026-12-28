@@ -73,6 +73,12 @@ try {
         assert.deepEqual(avisos,[]);
       }
     }
+    await page.goto("/admin/ingreso");
+    await page.goto("/admin/confirmar#type=invite&access_token=ficticio&refresh_token=ficticio");
+    await page.getByRole("heading",{name:"Invitación al taller"}).waitFor();
+    assert.equal(page.url(),origin+"/admin/confirmar");
+    assert.equal(await page.getByRole("link",{name:"Ir al ingreso"}).getAttribute("href"),"/admin/ingreso");
+    assert.equal(envios,2);
     assert.deepEqual(errores,[]);
     assert.equal(await page.evaluate(()=>sessionStorage.length+localStorage.length),0);
     await page.close();
