@@ -50,7 +50,7 @@ for (const [key, value] of Object.entries(privado)) Astro.response.headers.set(k
           titulo.focus();
           return;
         }
-        return aviso(params.has("error") ? "El enlace venció o ya se usó. Pedí uno nuevo."
+        return aviso(params.has("error") ? "El enlace venció o ya se usó. Si llegaste al límite de envíos, esperá antes de pedir otro. Abrí el nuevo en la misma ventana donde lo pidas."
           : "Falta el código del enlace. Abrí el botón Sign in del último correo.");
       }
       try {
@@ -69,8 +69,8 @@ for (const [key, value] of Object.entries(privado)) Astro.response.headers.set(k
           titulo.focus();
           return;
         }
-        if (res.status === 409) return aviso("Este navegador no tiene la solicitud. Usá el mismo perfil donde pediste el mail y permití las cookies de TuBit.");
-        if (res.status === 401) return aviso("El enlace venció, ya se usó o corresponde a otra solicitud. Usá el último mail.");
+        if (res.status === 409) return aviso("Este navegador no tiene la solicitud. No vuelvas a abrir ese enlace. Permití las cookies de TuBit, abrí tu correo en otra pestaña de esta ventana y pedí un enlace nuevo.");
+        if (res.status === 401) return aviso("El enlace venció, ya se usó o corresponde a otra solicitud. Usá sólo el enlace más reciente si todavía no lo abriste.");
         if (res.status === 403) return aviso("El taller no autorizó esta cuenta. Revisá los permisos con el titular.");
       } catch { /* No registrar el enlace ni el código. */ }
       aviso("No pudimos conectar con el taller. Revisá tu conexión antes de volver a intentarlo.");

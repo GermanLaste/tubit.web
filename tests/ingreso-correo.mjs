@@ -55,7 +55,14 @@ try {
     assert.ok(await foco(mail));
     await page.keyboard.press("Enter");
     await page.getByText(/límite de envíos/).waitFor();
+    assert.match(await page.getByRole("alert").innerText(), /No se envió otro mail.*hasta una hora/);
+    await shot(page,"ingreso-limite",w);
     assert.equal(envios,2);
+    await page.goto("/admin/confirmar?error=access_denied&error_code=otp_expired");
+    await page.getByText(/El enlace venció o ya se usó.*límite de envíos/).waitFor();
+    assert.equal(page.url(),origin+"/admin/confirmar");
+    assert.ok(await foco(page.locator("h1")));
+    await shot(page,"ingreso-usado",w);
     for (const [status,texto] of [
       [409,"Este navegador no tiene la solicitud"], [401,"El enlace venció"],
       [403,"El taller no autorizó"], [503,"No pudimos conectar"],
@@ -68,6 +75,7 @@ try {
       const volver=page.getByRole("link",{name:"Volver al ingreso"});
       assert.ok((await volver.boundingBox()).height>=44);
       if (estado===409) {
+        await page.getByText(/No vuelvas a abrir ese enlace/).waitFor();
         await page.addScriptTag({path:"node_modules/axe-core/axe.min.js"});
         const avisos=await page.evaluate(async ()=>(await window.axe.run()).violations.map(v=>v.id));
         assert.deepEqual(avisos,[]);

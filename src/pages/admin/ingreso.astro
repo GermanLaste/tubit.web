@@ -25,7 +25,7 @@ const perfiles=import.meta.env.DEV && ficticio && Astro.url.hostname==="127.0.0.
         </select>
       </label>}
     </> : enlace ? <>
-      <p id="ayuda" hidden={clave}>Pedí un enlace de un solo uso. Abrilo en este mismo navegador para {clave ? "crear o cambiar tu contraseña" : "entrar"}.</p>
+      <p id="ayuda" hidden={clave}>Antes de pedir el enlace para {clave ? "crear o cambiar tu contraseña" : "entrar"}, abrí tu correo en otra pestaña de esta misma ventana. El enlace sirve una sola vez.</p>
       <label>Correo del taller<input type="email" required maxlength="254" name="email" autocomplete={clave ? "username" : "email"} autocapitalize="none" spellcheck="false"/></label>
       {clave && <label id="secreto">Contraseña<input type="password" required name="password" maxlength="256" autocomplete="current-password"/></label>}
     </> : <>
@@ -39,7 +39,7 @@ const perfiles=import.meta.env.DEV && ficticio && Astro.url.hostname==="127.0.0.
   </form>
   {enlace && <section id="enviado" hidden>
     <h2 tabindex="-1">Revisá tu correo</h2>
-    <p>Si el correo está habilitado, vas a recibir un mail de Supabase. Tocá <strong>Sign in</strong> en este mismo navegador. Si no aparece, revisá el spam.</p>
+    <p>Si el correo está habilitado, vas a recibir un mail de Supabase. Abrí el mensaje nuevo en otra pestaña de esta ventana y tocá <strong>Sign in</strong> una sola vez. Si no aparece, revisá el spam.</p>
     <button type="button" class="principal">Volver al ingreso</button>
   </section>}
 </main>
@@ -89,7 +89,7 @@ const perfiles=import.meta.env.DEV && ficticio && Astro.url.hostname==="127.0.0.
         enviado.hidden=false;
         enviado.querySelector("h2")?.focus();
       }else if(res.ok){location.replace("/admin");return}
-      else if(res.status===429) alert.textContent=porMail?"Se alcanzó el límite de envíos. Revisá el último mail o probá más tarde.":"Demasiados intentos. Volvé a probar más tarde.";
+      else if(res.status===429) alert.textContent=porMail?"Se alcanzó el límite de envíos. No se envió otro mail. Si ya abriste el enlace anterior, esperá antes de pedir uno nuevo. Puede tardar hasta una hora.":"Demasiados intentos. Volvé a probar más tarde.";
       else if(res.status===401) alert.textContent=alternar?"Revisá el correo y la contraseña. Si es tu primera vez, creá una contraseña.":"Revisá la cuenta y el código de seguridad."
       else throw Error();
     }catch{alert.textContent="No pudimos abrir la sesión. Revisá la configuración o volvé a intentar."}
