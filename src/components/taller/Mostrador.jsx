@@ -73,11 +73,13 @@ export default function Mostrador({
   verBorradores,
   esBorrador,
   abrirDetalle = false,
+  mostrar,
   consultar,
 }) {
   const [categoria, filtrar] = useState("todo"),
-    [q, buscar] = useState(""),
-    [detalle, mostrar] = useState(esBorrador || abrirDetalle);
+    [q, buscar] = useState("");
+  const detalle = abrirDetalle;
+  const ingresoDirecto = useRef(abrirDetalle && !esBorrador);
   const [mensaje, avisar] = useState("");
   const [chat, abrirChat] = useState(false);
   const orden = useRef(),
@@ -134,7 +136,7 @@ export default function Mostrador({
       verOrden.current.focus({ preventScroll: true });
   }, [detalle]);
   useEffect(() => {
-    if (!abrirDetalle) return;
+    if (!ingresoDirecto.current) return;
     // Después del foco general del panel, continuar donde falta completar la recepción.
     const frame = requestAnimationFrame(() => {
       const formulario = orden.current?.closest(".resumen")?.querySelector("form");
@@ -142,7 +144,7 @@ export default function Mostrador({
       (pendiente || orden.current)?.focus();
     });
     return () => cancelAnimationFrame(frame);
-  }, [abrirDetalle]);
+  }, []);
   function sumar(opcion) {
     const k = campoOpcion(opcion), t = opcion[1],
       quitar = elegido(d, opcion);

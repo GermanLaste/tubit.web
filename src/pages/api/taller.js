@@ -117,7 +117,7 @@ export async function ALL(ctx) {
         return responder(null, 422);
       return responder(await usuario.rpc(accion, { clienteId: datos.clienteId }, "equipos_cliente"));
     }
-    if (["archivar", "restaurarCliente"].includes(accion)) {
+    if (["archivar", "restaurarCliente", "archivarOrden", "restaurarOrden"].includes(accion)) {
       if (!esClave(datos?.id)) return responder(null, 422);
       return responder(await usuario.rpc(accion, { id: datos.id }));
     }
@@ -127,9 +127,10 @@ export async function ALL(ctx) {
     }
     if (accion === "hoy" && datos?.seccion !== undefined) {
       const { seccion, consulta = "", responsable = "", cursor } = datos;
-      if (!["inicio", "cerradas", "clientes", "sugerencias", "archivados", "historial"].includes(seccion))
+      const privadas = ["clientes", "sugerencias", "archivados", "historial", "papeleraOrdenes"];
+      if (!["inicio", "cerradas", ...privadas].includes(seccion))
         return responder(null, 422);
-      if (!usuario.tecnico.administrador && ["clientes", "sugerencias", "archivados", "historial"].includes(seccion))
+      if (!usuario.tecnico.administrador && privadas.includes(seccion))
         return responder(null, 403);
       if (typeof consulta !== "string" || consulta.length > 280 ||
           (responsable !== "" && responsable !== "sin" && !esClave(responsable)))
@@ -137,7 +138,7 @@ export async function ALL(ctx) {
       if (seccion === "historial" && !esClave(consulta)) return responder(null, 422);
       const p = { seccion, consulta: consulta.trim(), responsable };
       if (cursor !== undefined) {
-        if (["cerradas", "historial"].includes(seccion) && Number.isSafeInteger(cursor?.folio) && cursor.folio > 0)
+        if (["cerradas", "historial", "papeleraOrdenes"].includes(seccion) && Number.isSafeInteger(cursor?.folio) && cursor.folio > 0)
           p.cursor = { folio: cursor.folio };
         else if (["clientes", "archivados"].includes(seccion) && esClave(cursor?.id) &&
                  typeof cursor.nombre === "string" && cursor.nombre.length <= 240)

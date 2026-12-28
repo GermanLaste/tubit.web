@@ -16,10 +16,11 @@ export function MasResultados({ pagina, nombre }) {
   );
 }
 
-export default function Clientes({ lista, recibir, pedir, gestionar, ocupado, ficha, visible }) {
-  const [q, buscar] = useState("");
-  const [papelera, cambiar] = useState(false);
-  const [persona, elegir] = useState(null);
+export default function Clientes({ lista, recibir, pedir, gestionar, ocupado, ficha, visible,
+  directorio: filtros, cambiarDirectorio, seleccionarCliente: elegir }) {
+  const { q, papelera, persona } = filtros;
+  const buscar = q => cambiarDirectorio({ ...filtros, q });
+  const cambiar = papelera => cambiarDirectorio({ ...filtros, papelera });
   const [aviso, avisar] = useState("");
   const titulo = useRef(null);
   const directorio = useRef(null);

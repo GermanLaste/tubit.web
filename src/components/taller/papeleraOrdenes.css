@@ -1,0 +1,31 @@
+.ordenes .tituloPapelera {
+  margin-bottom: 12px;
+}
+/* Al mostrar ambas columnas, el listado ya tiene el título principal. */
+@media (min-width: 991px) {
+  .conFicha .ficha > h1.oculto { display: none; }
+}
+.resumenOrden {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+.panel .resumenOrden .eliminarOrden {
+  color: #913819;
+  border-color: #e5c8ba;
+  font-size: .84rem;
+}
+.panel .resumenOrden .eliminarOrden:hover {
+  background: #fff1e4;
+}
+.panel .papeleraOrdenes[aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+}
+.panel .papeleraOrdenes[aria-pressed="true"] svg {
+  color: var(--lime);
+}
