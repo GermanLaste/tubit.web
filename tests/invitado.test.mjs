@@ -44,12 +44,12 @@ test("Invitado · alta confirmada, sólo sus órdenes, sin reparto ni fotos y re
   await denegar(actuar("ficha",ajena));
   // La consulta estricta no encuentra la constancia de una orden ajena.
   await assert.rejects(actuar("verInforme",ajena,{},"informes"),{code:"P0002"});
-  assert.deepEqual((await actuar("hoy")).clientes,[]);
+  await denegar(actuar("hoy",{seccion:"clientes"}));
   await denegar(actuar("asignar",{id:propia.id,anterior:id,tecnico:null}));
   await denegar(actuar("recibir"));
   await denegar(actuar("altaTecnico",{uid:otra,nombre:"Otra cuenta"}));
   await denegar(actuar("agregar",{orden:propia.id,id:crypto.randomUUID(),tipo:"Ingreso",huella:"a".repeat(64)},{},"trabajos"));
-  await actuar("estado",{id:propia.id,estado:"Pruebas",diagnostico:"Prueba"});
+  await actuar("estado",{id:propia.id,revisionEstado:0,intento:crypto.randomUUID(),estado:"Pruebas",diagnostico:"Prueba"});
   assert.equal((await llamada(db,"ficha",propia)).estado,"Pruebas");
   await db.query("update taller_privado.tecnicos set habilitado=false where id=$1",[id]);
   await denegar(actuar("sesion"));
