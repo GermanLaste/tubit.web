@@ -130,7 +130,11 @@ try {
   await hoy();
   await label("Cliente").fill(ejemplo + " 0");
   await p.locator(".sugerencias button").first().click();
+  assert.equal(await p.getByLabel(/Teléfono/).inputValue(), "•••• •• 1234");
+  await btn("Editar teléfono").press("Enter");
   assert.equal(await p.getByLabel(/Teléfono/).inputValue(), "0000001234");
+  await p.keyboard.press("Tab");
+  assert.equal(await p.getByLabel(/Teléfono/).inputValue(), "•••• •• 1234");
   await p.getByRole("combobox", { name: "Equipos anteriores" }).selectOption("PC de prueba 0");
   assert.equal(await label("Equipo").inputValue(), "PC de prueba 0");
   assert.equal(await label("Falla o pedido").inputValue(), "");

@@ -30,6 +30,7 @@ const crear = (nombre) =>
   ok(
     api(a, "recibir", {
       cliente: nombre,
+      telefono: "0000004582",
       equipo: "PC de escritorio",
       falla: "Solo diagnóstico",
       intento: crypto.randomUUID(),
@@ -88,6 +89,9 @@ try {
     (await ok(api(b, "hoy"))).ordenes.map((o) => o.id),
     [propia.id],
   );
+  assert.equal((await ok(api(a, "ficha", propia))).telefono, "0000004582");
+  assert.equal((await ok(api(b, "ficha", propia))).telefono, "•••• •• 4582");
+  assert.equal((await ok(api(b, "hoy", { seccion: "inicio" }))).ordenes[0].telefono, "•••• •• 4582");
   for (const [accion, datos] of [
     ["ficha", ajena],
     ["estado", { ...ajena, estado: "Listo" }],

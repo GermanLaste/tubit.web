@@ -1,3 +1,5 @@
+import { CampoTelefono } from "./Telefono.jsx";
+import { ocultarTelefono } from "../../lib/telefono.js";
 import { useState, useEffect, useRef } from "react";
 import {
   ArrowLeft,
@@ -20,7 +22,6 @@ import {
   Trash2,
   X,
   UserRound,
-  Phone,
   Star,
   History,
   CalendarDays,
@@ -441,6 +442,11 @@ function Detalle({ d, set, clientes, guardar, ocupado, consultar }) {
       autoComplete="off"
       onSubmit={(e) => {
         e.preventDefault();
+        if (d.telefono && (!/^[+0-9 ()-]+$/.test(d.telefono) || d.telefono.replace(/\D/g, "").length < 6)) {
+          alert("Revisá el teléfono. Ingresá al menos seis dígitos o dejalo vacío si es opcional.");
+          e.currentTarget.querySelector(".campoTelefono button, .campoTelefono input:not([readonly])")?.focus();
+          return;
+        }
         guardar(d, true);
       }}
     >
@@ -495,26 +501,14 @@ function Detalle({ d, set, clientes, guardar, ocupado, consultar }) {
                         enfocar(false);
                       }}
                     >
-                      {c.nombre} · {c.telefono || "Sin teléfono"} · {c.id.slice(0, 5)}
+                      {c.nombre} · {ocultarTelefono(c.telefono) || "Sin teléfono"} · {c.id.slice(0, 5)}
                     </button>
                   ))}
                 </div>
               )
             )}
           </div>
-          <label>
-            Teléfono <small>{d.contacto ? "para el contacto" : "(opcional)"}</small>
-            <span className="conIcono">
-              <Phone size={16} />
-              <input
-                type="tel"
-                {...campo("telefono", 32)}
-                placeholder="Número"
-                required={!!d.contacto}
-                pattern="[+0-9 \(\)\-]{6,32}"
-              />
-            </span>
-          </label>
+          <CampoTelefono key={d.intento + (d.clienteId || "")} campo={campo("telefono", 32)} contacto={d.contacto} />
         </div>
         {d.clienteId && (
           <Anteriores

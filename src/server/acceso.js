@@ -113,6 +113,22 @@ export async function confirmarEnlace(ctx, datos) {
   ctx.cookies.set(cookie, token, { ...flags, maxAge: Math.min(3600, expires_in) });
   return responder({});
 }
+function espera(segundos) {
+  const r = responder(null, 429);
+  r.headers.set("Retry-After", String(segundos));
+  return r;
+}
+async function reservar(cuenta) {
+  const { data, error } = await supabase().rpc("reservar_ingreso", { cuenta_: cuenta });
+  if (error || !data) throw Error("Control de acceso no disponible");
+  if (Number.isInteger(data.espera) && data.espera > 0) return { bloqueo: espera(data.espera) };
+  if (!data.ticket || typeof data.ultimo !== "boolean") throw Error("Reserva inválida");
+  return {
+    fallo: () => data.ultimo ? espera(900) : responder(null, 401),
+    devolver: () => supabase().rpc("devolver_ingreso", { cuenta_: cuenta, ticket_: data.ticket }),
+    liberar: client => client.rpc("liberar_ingreso", { ticket_: data.ticket }),
+  };
+}
 export async function ingresarConClave(ctx, datos) {
   if (!porClave() || !origen(ctx)) return responder(null, 404);
   const { password } = datos;
@@ -120,12 +136,19 @@ export async function ingresarConClave(ctx, datos) {
   if (!autorizado(email) || email.length > 254 ||
       typeof password !== "string" || !password || password.length > 256)
     return responder(null, 401);
+  const reserva = await reservar(email === correoTitular() ? "titular" : "invitado");
+  if (reserva.bloqueo) return reserva.bloqueo;
   const { data, error } = await supabase().auth.signInWithPassword({ email, password });
-  if (error) return responder(null, error.status === 429 ? 429 : error.status >= 500 ? 503 : 401);
+  if (error) {
+    if ([400, 401, 403, 422].includes(error.status)) return reserva.fallo();
+    await reserva.devolver();
+    return responder(null, error.status === 429 ? 429 : 503);
+  }
   const { access_token: token, expires_in } = data.session || {};
-  if (!token || !(expires_in > 0) || !data.user?.id || data.user.email?.toLowerCase() !== email ||
-      (await validar(token))?.tecnico.id !== data.user.id)
-    return responder(null, 401);
+  const usuario = token && await validar(token);
+  if (!usuario || !(expires_in > 0) || !data.user?.id || data.user.email?.toLowerCase() !== email ||
+      usuario.tecnico.id !== data.user.id) return reserva.fallo();
+  if ((await reserva.liberar(usuario.client)).error) return responder(null, 503);
   ctx.cookies.set(cookie, token, { ...flags, maxAge: Math.min(3600, expires_in) });
   return responder({});
 }
@@ -167,6 +190,7 @@ export async function guardarClave(ctx, datos) {
     const { data, error } = await usuario.client.rpc("renovar_clave_taller");
     if (error || data !== true) return responder(null, 409);
   }
+  if ((await usuario.client.rpc("liberar_ingreso", { ticket_: null })).error) return responder(null, 409);
   if (inicial) ctx.cookies.set(cookie, token, { ...flags, maxAge: Math.min(3600, restante) });
   return responder({});
 }
@@ -189,22 +213,33 @@ export async function ingresar(ctx, p) {
     sesiones.set(token, { uid, hasta: Date.now() + maxAge * 1000 });
   } else {
     if (p.modo || p.perfil || !p.email || !p.password || !/^\d{6}$/.test(p.codigo)) return false;
+    const reserva = await reservar("titular");
+    if (reserva.bloqueo) return reserva.bloqueo;
     const { auth } = supabase();
     const { data, error } = await auth.signInWithPassword({ email: p.email, password: p.password });
-    if (error || !data.user || data.user.id !== process.env.TALLER_UID) return false;
+    if (error && ![400, 401, 403, 422].includes(error.status)) {
+      await reserva.devolver();
+      return responder(null, error.status === 429 ? 429 : 503);
+    }
+    if (error || !data.user || data.user.id !== process.env.TALLER_UID) return reserva.fallo();
     const factor = data.user.factors?.find((f) => f.factor_type === "totp" && f.status === "verified");
-    if (!factor) return false;
+    if (!factor) return reserva.fallo();
     const challenge = await auth.mfa.challenge({ factorId: factor.id });
-    if (challenge.error) return false;
+    if (challenge.error) {
+      await reserva.devolver();
+      return responder(null, 503);
+    }
     const mfa = await auth.mfa.verify({
       factorId: factor.id,
       challengeId: challenge.data.id,
       code: p.codigo,
     });
-    if (mfa.error) return false;
+    if (mfa.error) return reserva.fallo();
     token = mfa.data.access_token;
     maxAge = Math.min(maxAge, mfa.data.expires_in);
-    if (!(await validar(token))) return false;
+    const usuario = await validar(token);
+    if (!usuario) return reserva.fallo();
+    if ((await reserva.liberar(usuario.client)).error) return responder(null, 503);
   }
   ctx.cookies.set(cookie, token, { ...flags, maxAge });
   return true;

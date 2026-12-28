@@ -1,3 +1,4 @@
+import { Telefono } from "./Telefono.jsx";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, Plus, RotateCcw, Search, Trash2, UserRound, Users } from "lucide-react";
 import { coincide, fecha } from "./util.js";
@@ -78,7 +79,7 @@ export default function Clientes({ lista, recibir, pedir, gestionar, ocupado, fi
         </div>
         <div className="datosHistorial">
           <h2>{persona.nombre}</h2>
-          <p>{persona.telefono || "Sin teléfono"} · {persona.id.slice(0, 5)} · Activas y cerradas</p>
+          <p><Telefono key={persona.id} numero={persona.telefono} /> · {persona.id.slice(0, 5)} · Activas y cerradas</p>
         </div>
         {!!ordenes.filas.length && <div className="listado">
           <div className="titulos" aria-hidden="true">
@@ -142,7 +143,7 @@ export default function Clientes({ lista, recibir, pedir, gestionar, ocupado, fi
                 </button>
               )}
             </div>
-            <p>{c.telefono || "Sin teléfono"} · {c.id.slice(0, 5)}</p>
+            <p><Telefono numero={c.telefono} /> · {c.id.slice(0, 5)}</p>
             {c.ultimoFolio && (
               <p className="ultimoEquipo">
                 Último ingreso <strong>#{c.ultimoFolio}</strong> · {c.ultimoEquipo}

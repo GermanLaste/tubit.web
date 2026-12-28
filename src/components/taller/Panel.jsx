@@ -1,3 +1,4 @@
+import { Telefono } from "./Telefono.jsx";
 import { useState, useRef, useEffect } from "react";
 import {
   LayoutGrid,
@@ -750,7 +751,7 @@ function Ficha({
             </div>
             <div>
               <dt>Teléfono</dt>
-              <dd>{orden.telefono || "Sin confirmar"}</dd>
+              <dd><Telefono numero={orden.telefono} permitir={administrador} vacio="Sin confirmar" /></dd>
             </div>
             <div>
               <dt>Revisión</dt>

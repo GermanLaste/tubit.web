@@ -1,15 +1,19 @@
 import assert from "node:assert/strict";
 import { shot } from "./browser.mjs";
+import { iniciar, ejecutar, tecnico } from "../src/server/local.mjs";
 
 // Ejecuta la función compilada sin llamadas reales a la red.
 const origin = "https://tubit.invalid";
-const titular = crypto.randomUUID();
+const titular = tecnico;
+const control = await iniciar();
 const factor = crypto.randomUUID();
 let uid = titular;
 let confirmado = true;
 let envios = 0, canjes = 0, autorizado = true;
 const correo = "demo@example.invalid";
 const invitado = crypto.randomUUID(), invitacion = "invitado@example.invalid";
+await control.query("insert into taller_privado.tecnicos(id,nombre,habilitado,administrador) values ($1,'Invitado ficticio',true,false)", [invitado]);
+const vencer = () => control.exec("update taller_privado.intentos_ingreso set vence=now()-interval '1 second'");
 let rolAdmin = true;
 const mailCuenta = () => uid === invitado ? invitacion : correo;
 const codigo = crypto.randomUUID();
@@ -42,6 +46,21 @@ globalThis.fetch = async (input, init) => {
   const token = req.headers.get("Authorization")?.slice(7);
   const permitido = ["segundo",enlaceNuevo,enlaceViejo,porClave].includes(token);
   const params = new URL(req.url).searchParams;
+  if (pathname === "/rest/v1/rpc/reservar_ingreso") {
+    const { cuenta_ } = await req.json();
+    const r = await ejecutar(control, tx => tx.query("select public.reservar_ingreso($1) r", [cuenta_]), null);
+    return Response.json(r.rows[0].r);
+  }
+  if (pathname === "/rest/v1/rpc/devolver_ingreso") {
+    const { cuenta_, ticket_ } = await req.json();
+    await ejecutar(control, tx => tx.query("select public.devolver_ingreso($1,$2)", [cuenta_,ticket_]), null);
+    return new Response(null, {status:204});
+  }
+  if (pathname === "/rest/v1/rpc/liberar_ingreso" && permitido) {
+    const { ticket_ } = await req.json();
+    await ejecutar(control, tx => tx.query("select public.liberar_ingreso($1)", [ticket_]), uid);
+    return new Response(null, {status:204});
+  }
   if (pathname === "/auth/v1/otp") {
     const body = await req.json();
     assert.equal(body.email, mailCuenta());
@@ -136,7 +155,9 @@ uid = titular;
 confirmado = false;
 assert.equal((await intentar()).status, 401);
 confirmado = true;
-assert.equal((await intentar({...login.datos, codigo:"000000"})).status, 401);
+assert.equal((await intentar({...login.datos, codigo:"000000"})).status, 429);
+assert.equal((await intentar()).status, 429);
+await vencer();
 for (const equipo of ["celular","PC"]) {
   const r = await intentar();
   assert.equal(r.status, 200, equipo);
@@ -264,6 +285,17 @@ delete process.env.TALLER_INVITADO;
 assert.equal((await pedir("/admin",undefined,paseInvitado)).status,303);
 uid=titular;
 rolAdmin=true;
+const previo = intentos;
+const fallosClave = await Promise.all(Array.from({length: 6}, () => entrar("inválida")));
+assert.deepEqual(fallosClave.map(r => r.status).sort(), [401,401,429,429,429,429]);
+assert.equal(intentos - previo, 3);
+const bloqueado = await entrar(nueva, " DEMO@example.invalid ");
+assert.equal(bloqueado.status,429);
+assert.ok(Number(bloqueado.headers.get("retry-after")) > 0);
+assert.equal(bloqueado.headers.get("set-cookie"), null);
+assert.equal(intentos - previo, 3);
+await vencer();
+assert.equal((await entrar(nueva)).status,200);
 assert.deepEqual(inesperadas, []);
 console.log("Netlify local · sin demo, origen, titular, MFA, enlace, reintentos, sesiones, cierre y permisos con Auth simulado OK");
 
@@ -345,6 +377,17 @@ if (process.argv.includes("--navegador")) {
           assert.ok(await foco(control));
           assert.ok((await control.boundingBox()).height>=44);
         }
+        if(w===390){
+          await mail.fill(correo);
+          const input=page.getByLabel("Contraseña",{exact:true});
+          await input.fill("Inválida de prueba");
+          for(let i=0;i<3;i++){
+            await Promise.all([page.waitForResponse(r=>r.url()===origin+"/api/taller"),input.press("Enter")]);
+            await page.getByText(i===2?/pausamos el ingreso/:/Revisá el correo y la contraseña/).waitFor();
+          }
+          await comprobar("ingreso-pausado");
+          assert.deepEqual(errores.splice(0),[401,401,429].map(status=>["/api/taller",status]));
+        }
         if(movil) await recuperar.tap();
         else await page.keyboard.press("Enter");
         assert.ok(await foco(mail));
@@ -397,3 +440,4 @@ if (process.argv.includes("--navegador")) {
   }finally{await browser.close()}
   assert.deepEqual(inesperadas,[]);
 }
+await control.close();

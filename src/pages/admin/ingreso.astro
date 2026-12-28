@@ -89,7 +89,12 @@ const perfiles=import.meta.env.DEV && ficticio && Astro.url.hostname==="127.0.0.
         enviado.hidden=false;
         enviado.querySelector("h2")?.focus();
       }else if(res.ok){location.replace("/admin");return}
-      else if(res.status===429) alert.textContent=porMail?"Se alcanzó el límite de envíos. No se envió otro mail. Si ya abriste el enlace anterior, esperá antes de pedir uno nuevo. Puede tardar hasta una hora.":"Demasiados intentos. Volvé a probar más tarde.";
+      else if(res.status===429) {
+        const minutos=Math.ceil(Number(res.headers.get("Retry-After"))/60);
+        alert.textContent=porMail?"Se alcanzó el límite de envíos. No se envió otro mail. Si ya abriste el enlace anterior, esperá antes de pedir uno nuevo. Puede tardar hasta una hora."
+          : minutos>0 ? "Por seguridad, pausamos el ingreso tras 3 intentos. Volvé a probar en "+minutos+(minutos===1?" minuto.":" minutos.")+(alternar?" También podés recuperar la contraseña por correo.":"")
+          : "Demasiados intentos. Volvé a probar más tarde.";
+      }
       else if(res.status===401) alert.textContent=alternar?"Revisá el correo y la contraseña. Si es tu primera vez, creá una contraseña.":"Revisá la cuenta y el código de seguridad."
       else throw Error();
     }catch{alert.textContent="No pudimos abrir la sesión. Revisá la configuración o volvé a intentar."}

@@ -1221,7 +1221,18 @@ summary svg:last-child {
   grid-template-columns: 1.05fr 1fr;
   gap: 10px;
 }
-.datosContacto > label,
+.telefonoPrivado { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; overflow-wrap: anywhere; }
+.panel .telefonoPrivado button, .panel .campoTelefono button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 8px;
+  font-size: .82rem;
+  white-space: nowrap;
+}
+.panel .campoTelefono input { min-width: 0; }
+.panel .campoTelefono .conIcono { padding: 0 2px 0 8px; gap: 3px; }
+.panel .campoTelefono input[readonly] { font-size: .9rem; }
+.campoTelefono,
 .datosCliente {
   min-width: 0;
 }

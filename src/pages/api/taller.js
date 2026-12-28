@@ -14,6 +14,7 @@ import {
   invalidarPrueba,
 } from "../../server/acceso";
 import { whatsapp } from "../../lib/contacto";
+import { ocultarTelefono } from "../../lib/telefono.js";
 import { EntradaInvalida, leerJSON } from "../../server/entrada";
 
 export const prerender = false;
@@ -48,8 +49,11 @@ export async function ALL(ctx) {
     if (accion === "confirmarEnlace") return await confirmarEnlace(ctx, datos);
     if (accion === "ingresarConClave") return await ingresarConClave(ctx, datos);
     if (accion === "guardarClave") return await guardarClave(ctx, datos);
-    if (accion === "ingresar")
-      return (await ingresar(ctx, datos)) ? responder({}) : responder(null, 401);
+    if (accion === "ingresar") {
+      const resultado = await ingresar(ctx, datos);
+      if (resultado instanceof Response) return resultado;
+      return resultado === true ? responder({}) : responder(null, 401);
+    }
     if (accion === "salir") {
       salir(ctx);
       return responder({});
@@ -64,6 +68,15 @@ export async function ALL(ctx) {
       !["hoy", "ficha", "estado", "verInforme", "guardarInforme", "emitirInforme"].includes(accion)
     )
       return responder(null, 403);
+    const consultar = async p => {
+      const resultado = await usuario.rpc(accion, p);
+      if (!usuario.tecnico.administrador && (accion === "hoy" || accion === "ficha")) {
+        for (const fila of [resultado, ...(resultado.ordenes || []), ...(resultado.filas || [])]) {
+          if (fila.telefono) fila.telefono = ocultarTelefono(fila.telefono);
+        }
+      }
+      return responder(resultado);
+    };
     if (accion === "altaTecnico") {
       const nombre = typeof datos?.nombre === "string" ? datos.nombre.trim().replace(/\s+/g, " ") : "";
       const uid = ficticio ? crypto.randomUUID() : datos?.uid;
@@ -131,7 +144,7 @@ export async function ALL(ctx) {
           p.cursor = { id: cursor.id, nombre: cursor.nombre };
         else return responder(null, 422);
       }
-      return responder(await usuario.rpc("hoy", p));
+      return await consultar(p);
     }
     if (!["hoy", "borrador", "recibir", "corregirIngreso", "ficha", "estado"].includes(accion)) return responder(null, 400);
     const p = {};
@@ -164,7 +177,7 @@ export async function ALL(ctx) {
         return responder(null, 422);
       p.canal = "WhatsApp +" + whatsapp.split("/").pop();
     }
-    return responder(await usuario.rpc(accion, p));
+    return await consultar(p);
   } catch (err) {
     if (err instanceof EntradaInvalida) return responder(null, err.estado);
     if (err.code === "PT409") return responder(null, 409);

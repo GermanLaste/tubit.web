@@ -21,7 +21,7 @@ const ingreso = equipo => ({
   accesorios: "Cable", costo: "0", preservar: "Detalle privado",
 });
 
-test("Copia restaurada · 009 + 013 con invitado → 011, 012 y 014", async t => {
+test("Copia restaurada · 009 + 013 con invitado → 011, 012 y 014 → 016 sin 015", async t => {
   const invitado = crypto.randomUUID();
   const correo = id => id === tecnico ? "titular@example.invalid" : "invitado@example.invalid";
   const consultar = (db, id) => (accion, datos = {}) => ejecutar(db, async tx => {
@@ -125,6 +125,60 @@ test("Copia restaurada · 009 + 013 con invitado → 011, 012 y 014", async t =>
   assert.equal(final.eventos.length, anterior.eventos.length + 1);
   assert.equal(final.revisionEstado, 1);
   assert.deepEqual(final.constancia, anterior.constancia);
+  const antes016 = await titular("hoy", { seccion: "inicio" });
+  await migrar(db, [16]);
+  assert.deepEqual(await titular("hoy", { seccion: "inicio" }), antes016);
+  assert.deepEqual(await titular("ficha", asignada), final);
+  assert.deepEqual((await titular("ficha", cerrada)).constancia, comprobante);
+  assert.deepEqual(await operador("ficha", asignada), final);
+  await denegar(operador("ficha", cerrada));
+  await denegar(operador("hoy", { seccion: "clientes" }));
+  await denegar(llamada(db, "ficha", asignada, null));
+
+  const consulta = (id, sql, args = []) => ejecutar(db, tx => tx.query(sql, args), id);
+  for (const id of [null, tecnico, invitado])
+    await denegar(consulta(id, "select * from taller_privado.intentos_ingreso"));
+  await denegar(consulta(null, "select public.liberar_ingreso(null)"));
+  const reservar = async cuenta => (await consulta(null,
+    "select public.reservar_ingreso($1) r", [cuenta])).rows[0].r;
+  const liberar = (id, ticket) => consulta(id, "select public.liberar_ingreso($1)", [ticket]);
+  const tickets = {};
+  for (const cuenta of ["titular", "invitado"]) {
+    tickets[cuenta] = (await reservar(cuenta)).ticket;
+    assert.ok(tickets[cuenta]);
+    assert.equal((await reservar(cuenta)).ultimo, false);
+    assert.equal((await reservar(cuenta)).ultimo, true);
+    assert.ok((await reservar(cuenta)).espera > 0);
+  }
+  await liberar(invitado, tickets.titular);
+  assert.ok((await reservar("titular")).espera > 0);
+  await liberar(tecnico, tickets.titular);
+  assert.equal((await reservar("titular")).ultimo, false);
+  assert.ok((await reservar("invitado")).espera > 0);
+  await liberar(invitado, tickets.invitado);
+  assert.equal((await reservar("invitado")).ultimo, false);
+
   const nueva = await titular("recibir", borrador);
   assert.equal((await titular("ficha", nueva)).constancia.folio, anterior.constancia.folio + 1);
+
+  // La publicación de seguridad puede excluir la 015. La demo sí la incluye.
+  const incluye015 = (await readdir("supabase/migrations")).some(n => n.startsWith("015_"));
+  await t.test("015 posterior conserva folios, borradores y reservas de acceso", { skip: !incluye015 }, async () => {
+    const pendiente = ingreso("Equipo de la versión anterior");
+    await titular("borrador", pendiente);
+    await migrar(db, [15]);
+    const [actual] = (await titular("hoy", { seccion: "inicio" })).borradores;
+    assert.deepEqual(actual, { ...pendiente, revisionBorrador: 1, fechaBorrador: actual.fechaBorrador });
+    assert.ok(Date.parse(actual.fechaBorrador));
+    await assert.rejects(titular("recibir", pendiente), { code: "PT409" });
+    await denegar(operador("borrador", actual));
+    assert.deepEqual((await operador("hoy", { seccion: "inicio" })).borradores, []);
+    assert.deepEqual(await titular("recibir", borrador), nueva);
+    const confirmada = await titular("recibir", actual);
+    assert.equal((await titular("ficha", confirmada)).constancia.folio, anterior.constancia.folio + 2);
+    assert.deepEqual(await operador("ficha", asignada), final);
+    await denegar(operador("ficha", cerrada));
+    assert.equal((await reservar("titular")).ultimo, false);
+    assert.equal((await reservar("titular")).ultimo, true);
+  });
 });
