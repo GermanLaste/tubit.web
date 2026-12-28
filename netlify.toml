@@ -6,6 +6,9 @@
   NODE_VERSION = "24"
   ASTRO_TELEMETRY_DISABLED = "1"
 
+[context.production.environment]
+  TUBIT_GOOGLE_VERIFICACION = "KG__aKMsmKcp994aZEY1Hv9Hfw8KRST5_QDg1wg_h2g"
+
 [functions]
   external_node_modules = ["sharp"]
 
