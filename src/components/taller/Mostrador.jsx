@@ -29,6 +29,7 @@ import {
 import Hardware, { Materiales } from "./Hardware.jsx";
 import DesdeWhatsApp from "./DesdeWhatsApp.jsx";
 import { coincide, hoy } from "./util.js";
+import useListado from "./useListado.js";
 import {
   opciones,
   elegido,
@@ -70,11 +71,12 @@ export default function Mostrador({
   numeroBorradores,
   verBorradores,
   esBorrador,
+  abrirDetalle = false,
   consultar,
 }) {
   const [categoria, filtrar] = useState("todo"),
     [q, buscar] = useState(""),
-    [detalle, mostrar] = useState(esBorrador);
+    [detalle, mostrar] = useState(esBorrador || abrirDetalle);
   const [mensaje, avisar] = useState("");
   const [chat, abrirChat] = useState(false);
   const orden = useRef(),
@@ -130,6 +132,16 @@ export default function Mostrador({
     else if (verOrden.current?.offsetWidth && document.activeElement === document.body)
       verOrden.current.focus({ preventScroll: true });
   }, [detalle]);
+  useEffect(() => {
+    if (!abrirDetalle) return;
+    // Después del foco general del panel, continuar donde falta completar la recepción.
+    const frame = requestAnimationFrame(() => {
+      const formulario = orden.current?.closest(".resumen")?.querySelector("form");
+      const pendiente = formulario?.querySelector("[required]:invalid");
+      (pendiente || orden.current)?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [abrirDetalle]);
   function sumar(opcion) {
     const k = campoOpcion(opcion), t = opcion[1],
       quitar = elegido(d, opcion);
@@ -389,7 +401,10 @@ function Detalle({ d, set, clientes, guardar, ocupado, consultar }) {
     value: d[k] ?? "",
     onChange: (e) => set({ ...d, [k]: e.target.value }),
   });
-  const clientesEncontrados = clientes
+  const consulta = d.cliente?.trim() || "";
+  const sugerencias = useListado(consultar,
+    !clientes && enfocado && !d.clienteId && consulta ? "sugerencias" : null, consulta);
+  const clientesEncontrados = !clientes ? sugerencias.filas : clientes
     .filter((c) => coincide(c.nombre, d.cliente || "") || coincide(c.telefono, d.cliente || ""))
     .slice(0, 4);
   function agregar(k, x) {
@@ -454,6 +469,7 @@ function Detalle({ d, set, clientes, guardar, ocupado, consultar }) {
                 />
               </span>
             </label>
+            {sugerencias.error && <p role="status">{sugerencias.error} Volvé a buscar el cliente antes de confirmar.</p>}
             {d.clienteId ? (
               <button
                 type="button"

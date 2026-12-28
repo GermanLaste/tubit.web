@@ -18,7 +18,10 @@ const ruta = (f) => "/api/trabajos?pase=" + f.pase;
 const maxMB = import.meta.env.TUBIT_FOTO_MB;
 const formatos =
   `Usá JPG, PNG o WebP de hasta ${maxMB} MB y 40 megapíxeles. Si tenés HEIC, exportalo como JPEG.`;
-export default function Fotos({ orden, administrador }) {
+const reducirFoto =
+  `La foto es demasiado grande. Conservá el original y exportá una copia JPG de menos de ${maxMB} MB. ` +
+  "Si hace falta, reducí la resolución. Tocá «Quitar» y después «Elegir fotos» para subir la copia.";
+export default function Fotos({ orden, administrador, pendiente }) {
   const [lista, setLista] = useState(),
     [error, avisar] = useState(""),
     [mensaje, decir] = useState("");
@@ -27,15 +30,27 @@ export default function Fotos({ orden, administrador }) {
     [d, set] = useState();
   const [cambio, marcar] = useState(false),
     [espera, ocupar] = useState(false);
+  // La revisión forma parte de la misma vista que el texto y los recortes.
+  // Una renovación de pases sólo puede sustituir las miniaturas.
+  const lectura = useRef(0);
+  const escribiendo = useRef(false);
+  const conflicto = useRef();
+  const [desactualizado, bloquear] = useState(false);
+  useEffect(() => {
+    pendiente.current = cambio || espera || cola.length > 0;
+    return () => { pendiente.current = false; };
+  }, [cambio, espera, cola, pendiente]);
   const solicitudes = useRef(new Set());
   const cam = useRef(),
-    gal = useRef();
+    gal = useRef(),
+    elegirFotos = useRef();
   async function api(accion, extra = {}) {
     const r = await fetch("/api/trabajos", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ orden, accion, ...extra }),
     });
+    if (r.status === 409) throw Object.assign(Error("Versión desactualizada"), { status: 409 });
     if (!r.ok)
       throw Error(
         r.status === 422
@@ -44,50 +59,79 @@ export default function Fotos({ orden, administrador }) {
       );
     return r.json();
   }
-  async function cargar(iniciar = false) {
+  function advertir() {
+    bloquear(true);
+    decir("");
+    avisar("");
+    requestAnimationFrame(() => conflicto.current?.focus());
+  }
+  async function cargar(iniciar = false, esperada, revisar = false) {
+    const turno = ++lectura.current;
     const res = await api("ver");
-    setLista(res);
-    if (iniciar) {
-      set(res.borrador);
-      marcar(false);
+    if (turno !== lectura.current) return;
+    if (esperada !== undefined && esperada !== res.revision) {
+      advertir();
+      return false;
     }
+    if (iniciar) {
+      setLista(res);
+      bloquear(false);
+      const volverARevisar = revisar && !res.publicado && !!res.borrador?.revisado;
+      set(volverARevisar ? { ...res.borrador, revisado: false } : res.borrador);
+      marcar(volverARevisar);
+    } else {
+      if (res.revision !== lista?.revision || res.publicado !== lista?.publicado) advertir();
+      setLista(anterior => ({ ...anterior, fotos: res.fotos }));
+    }
+    return true;
   }
   async function accion(a, extra = {}) {
+    if (escribiendo.current) return;
+    escribiendo.current = true;
+    ++lectura.current;
     avisar("");
     decir("");
     ocupar(true);
     try {
-      if (a !== "ver") await api(a, extra);
-      await cargar(["guardar", "publicar", "retirar"].includes(a));
+      const resultado = ["ver", "refrescar"].includes(a) ? null : await api(a, extra);
+      const iniciar = ["guardar", "publicar", "retirar", "ver"].includes(a);
+      const esperada = a === "guardar" ? (resultado.revision ?? null) : undefined;
+      if (!(await cargar(iniciar, esperada, a === "ver" && desactualizado))) return;
       if (a === "guardar") decir("Borrador guardado. Sigue privado.");
       if (a === "retirar") decir("Se retiró el trabajo y se eliminaron sus copias públicas.");
     } catch (e) {
+      if (e.status === 409) return advertir();
       avisar(
         e.message.startsWith("Revisá")
           ? e.message
           : "No se pudo completar. Revisá la conexión y volvé a intentar.",
       );
     } finally {
+      escribiendo.current = false;
       ocupar(false);
     }
   }
   useEffect(() => {
     cargar(true).catch(() => avisar("No se pudieron cargar las fotos."));
-    const refrescar = setInterval(
-      () => cargar().catch(() => avisar("Volvé a cargar las fotos.")),
-      240000,
-    );
     return () => {
-      clearInterval(refrescar);
+      ++lectura.current;
       for (const x of solicitudes.current) x.abort();
     };
   }, []);
+  useEffect(() => {
+    if (!lista) return;
+    const refrescar = setInterval(() => {
+      if (!escribiendo.current) cargar().catch(() => avisar("Volvé a cargar las fotos."));
+    }, 240000);
+    return () => clearInterval(refrescar);
+  }, [lista]);
   function subir(item) {
     const { file, id, tipo } = item;
     const cambio = (datos) => actualizar((c) => c.map((x) => (x.id === id ? { ...x, ...datos } : x)));
+    // Reintentar con los mismos bytes no resuelve el exceso de tamaño.
+    const rechazarPorTamano = () => cambio({ error: reducirFoto, file: null, cancelar: null });
     if (file.size > maxMB * 1024 * 1024) {
-      cambio({ error: formatos });
-      return;
+      return rechazarPorTamano();
     }
     const req = new XMLHttpRequest();
     solicitudes.current.add(req);
@@ -99,8 +143,9 @@ export default function Fotos({ orden, administrador }) {
     req.onerror = req.ontimeout = () => cambio({ error: "Se cortó la conexión." });
     req.onloadend = () => solicitudes.current.delete(req);
     req.onload = () => {
+      if (req.status === 413) return rechazarPorTamano();
       if (req.status !== 200) {
-        cambio({ error: [413, 415, 422].includes(req.status) ? formatos : "No se pudo subir la foto." });
+        cambio({ error: [415, 422].includes(req.status) ? formatos : "No se pudo subir la foto." });
         return;
       }
       actualizar((c) => c.filter((x) => x.id !== id));
@@ -109,7 +154,7 @@ export default function Fotos({ orden, administrador }) {
           ? "La foto ya estaba en esta orden."
           : "Foto privada guardada.",
       );
-      cargar().catch(() => avisar("Volvé a cargar las fotos."));
+      if (!escribiendo.current) cargar().catch(() => avisar("Volvé a cargar las fotos."));
     };
     const fd = new FormData();
     fd.set("foto", file, "foto");
@@ -145,10 +190,17 @@ export default function Fotos({ orden, administrador }) {
     if (confirm("¿Publicar este texto y los recortes revisados en la galería?"))
       accion("publicar", { revision: lista.revision });
   };
-  const guardar = () => accion("guardar", { datos: d });
+  const guardar = () => accion("guardar", { datos: d, revision: lista.revision });
   return (
     <section className="bloque fotos">
       <h2>Fotos privadas</h2>
+      {desactualizado && <div role="alert" className="error" ref={conflicto} tabIndex={-1}>
+        El trabajo cambió en otra pantalla. Conservamos tu edición. Cargá la última versión y revisala antes de publicar.
+        <button disabled={espera} onClick={() => {
+          if (!cambio || confirm("¿Descartás los cambios locales para ver la última versión?"))
+            accion("ver");
+        }}>Cargar última versión</button>
+      </div>}
       <p>{formatos}</p>
       <div className="atajos">
         {tipos.map((t) => (
@@ -160,11 +212,11 @@ export default function Fotos({ orden, administrador }) {
       <div className="atajos">
         <input hidden ref={cam} type="file" accept="image/*" capture="environment" onChange={archivos} />
         <input hidden ref={gal} type="file" accept="image/*" multiple onChange={archivos} />
-        <button onClick={() => cam.current.click()}>
+        <button disabled={espera || !lista} onClick={() => cam.current.click()}>
           <Camera size={18} />
           Tomar foto
         </button>
-        <button onClick={() => gal.current.click()}>
+        <button ref={elegirFotos} disabled={espera || !lista} onClick={() => gal.current.click()}>
           <Images size={18} />
           Elegir fotos
         </button>
@@ -175,8 +227,11 @@ export default function Fotos({ orden, administrador }) {
           {x.error ? (
             <>
               <span role="alert">{x.error}</span>
-              <button onClick={() => subir(x)}>Reintentar foto</button>
-              <button onClick={() => actualizar((c) => c.filter((z) => z !== x))}>Quitar</button>
+              {x.file && <button onClick={() => subir(x)}>Reintentar foto</button>}
+              <button onClick={() => {
+                actualizar((c) => c.filter((z) => z !== x));
+                if (!x.file) elegirFotos.current?.focus();
+              }}>Quitar</button>
             </>
           ) : (
             <>
@@ -191,11 +246,8 @@ export default function Fotos({ orden, administrador }) {
         <div role="alert" className="error">
           {error}
           <button
-            onClick={() =>
-              cargar(!d)
-                .then(() => avisar(""))
-                .catch(() => avisar("Revisá la conexión."))
-            }
+            disabled={espera}
+            onClick={() => accion(lista ? "refrescar" : "ver")}
           >
             Recargar fotos
           </button>
@@ -211,6 +263,7 @@ export default function Fotos({ orden, administrador }) {
                 {tipos.map((t) => (
                   <button
                     key={t}
+                    disabled={espera}
                     aria-pressed={f.tipo === t}
                     onClick={() => accion("clasificar", { id: f.id, tipo: t })}
                   >
@@ -238,7 +291,7 @@ export default function Fotos({ orden, administrador }) {
                   <input
                     type="checkbox"
                     checked={!!s}
-                    disabled={!s && d.seleccion.length >= 8}
+                    disabled={espera || (!s && d.seleccion.length >= 8)}
                     onChange={(e) => seleccion(f, e.target.checked)}
                   />
                   Incluir foto {i + 1} en el trabajo
@@ -248,18 +301,18 @@ export default function Fotos({ orden, administrador }) {
           );
         })}
       </div>
-      {!d && lista && (
+      {!d && lista && !desactualizado && (
         <button
           onClick={() => {
             set(vacio);
-            marcar(true);
+            marcar(false);
           }}
         >
           Crear borrador de trabajo
         </button>
       )}
       {d && (
-        <div className="trabajo">
+        <fieldset disabled={espera} className="trabajo" style={{ minWidth: 0 }}>
           <h2>{publicado ? "Trabajo publicado" : "Borrador de trabajo"}</h2>
           {publicado ? (
             <>
@@ -271,7 +324,7 @@ export default function Fotos({ orden, administrador }) {
                     recuperar.
                   </p>
                   <button
-                    disabled={espera}
+                    disabled={espera || desactualizado}
                     onClick={() => {
                       if (confirm("¿Retirar el trabajo y borrar los derivados?")) accion("retirar");
                     }}
@@ -374,15 +427,16 @@ export default function Fotos({ orden, administrador }) {
                   ) : (
                     <p>El administrador revisa el borrador y gestiona el permiso de publicación.</p>
                   )}
+                  {d.seleccion.length > 0 && <VistaPrevia datos={d} fotos={lista.fotos} />}
                   <div className="atajos">
-                    <button onClick={guardar} disabled={espera}>
+                    <button onClick={guardar} disabled={espera || desactualizado}>
                       <Save size={18} />
                       Guardar borrador
                     </button>
                     {administrador && (
                       <button
                         className="principal"
-                        disabled={espera || cambio || !d.permiso || !d.revisado || !d.seleccion.length}
+                        disabled={desactualizado || espera || cambio || !d.permiso || !d.revisado || !d.seleccion.length}
                         onClick={publicar}
                       >
                         Publicar trabajo
@@ -394,9 +448,31 @@ export default function Fotos({ orden, administrador }) {
               </div>
             </>
           )}
-        </div>
+        </fieldset>
       )}
     </section>
+  );
+}
+
+function VistaPrevia({ datos, fotos }) {
+  return (
+    <article className="bloque" aria-label="Vista previa de la publicación" style={{ overflowWrap: "anywhere" }}>
+      <h3>Vista previa de la publicación</h3>
+      {datos.seleccion.map(({ id, alt, recorte }) => {
+        const foto = fotos.find((f) => f.id === id);
+        const [x, y, w, h] = recorte;
+        return foto && (
+          <img key={id} src={ruta(foto)} alt={alt}
+            style={{ width: "100%", clipPath: `inset(${y}% ${100 - x - w}% ${100 - y - h}% ${x}%)` }}
+          />
+        );
+      })}
+      <small>{datos.servicio}</small>
+      <h3>{datos.titulo}</h3>
+      <p>{datos.sintoma}</p>
+      <p>{datos.intervencion}</p>
+      <strong>{datos.resultado}</strong>
+    </article>
   );
 }
 

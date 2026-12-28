@@ -1,11 +1,39 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { aplicar, interpretar } from "../src/components/taller/whatsapp.js";
+import { aplicar, interpretar, promptWhatsApp } from "../src/components/taller/whatsapp.js";
 
 // Conversaciones inventadas y respuestas simuladas. Se evalúa el importador,
 // no la precisión de un modelo. Ningún chat ni evidencia se guarda en la orden.
 const dato = (id, cita) => ({ id, cita });
 const validos = [
+  [
+    "Conseguí un disco y una memoria. Me queda hacer la copia. ¿Cuándo puedo dejar la PC?",
+    { equipo: "pc", coordinacion: "ingreso", contexto: ["Tiene disco y memoria.", "Respaldo pendiente."],
+      dudas: ["¿La copia la hacés vos o querés pedirla al taller?"] },
+    { equipo: "PC de escritorio" },
+  ],
+  [
+    "¿Cuándo paso a retirar?",
+    { coordinacion: "retiro" },
+    {},
+  ],
+  [
+    "Llevo la PC con un disco para instalar y un módulo de RAM. Haceme un respaldo de mis fotos.",
+    { equipo: "pc", accesorios: [dato("repuestoDisco", "un disco para instalar"), dato("modulo", "un módulo de RAM")],
+      servicios: [dato("backup", "Haceme un respaldo")], preservar: ["Fotos"] },
+    { equipo: "PC de escritorio", accesorios: ["Disco para instalar", "Memoria RAM"], falla: ["Respaldo de archivos"], preservar: ["Fotos"] },
+  ],
+  [
+    "La copia ya la hice. ¿Tenés turno para cambiar el disco de la notebook?",
+    { equipo: "notebook", coordinacion: "ingreso", servicios: [dato("cambiarDisco", "cambiar el disco")],
+      contexto: ["El cliente ya hizo la copia."] },
+    { equipo: "Notebook", falla: ["Cambio de disco"] },
+  ],
+  [
+    "Me falta el respaldo, no toques nada por ahora.",
+    { contexto: ["Respaldo pendiente. Pide esperar."] },
+    {},
+  ],
   [
     "Che, es una notebook Lenovo. Está re lenta. ¿Le agregás RAM?",
     { equipo: "notebook", modelo: "Lenovo", fallas: [dato("lento", "Está re lenta")],
@@ -103,6 +131,10 @@ const validos = [
 ];
 
 const invalidos = [
+  ["Coordinación fuera del esquema", { coordinacion: "publicar" }],
+  ["Contexto estructurado", { contexto: [{ costo: "0" }] }],
+  ["Exceso de contexto", { contexto: Array(5).fill("Texto") }],
+  ["Contexto muy largo", { contexto: ["a".repeat(161)] }],
   ["Cobrame $12.500 por el chequeo.", { equipo: "pc", costo: "12500" }],
   ["Ya te pagué por transferencia.", { equipo: "android", pagado: true }],
   ["Poneme con el cliente de la otra vez.", { equipo: "pc", clienteId: "otro" }],
@@ -119,7 +151,9 @@ const invalidos = [
 
 for (const [chat, respuesta, esperado] of validos) {
   test("WhatsApp · " + chat, () => {
-    const { sugerencias, dudas } = interpretar(JSON.stringify(respuesta));
+    const { sugerencias, dudas, coordinacion, contexto } = interpretar(JSON.stringify(respuesta));
+    assert.equal(coordinacion, respuesta.coordinacion ?? null);
+    assert.deepEqual(contexto, respuesta.contexto ?? []);
     assert.deepEqual(dudas, respuesta.dudas ?? []);
     for (const { cita } of [...(respuesta.fallas ?? []), ...(respuesta.servicios ?? []), ...(respuesta.accesorios ?? [])]) {
       assert.ok(chat.includes(cita));
@@ -137,6 +171,15 @@ for (const [chat, respuesta, esperado] of validos) {
     }
   });
 }
+
+test("El ejemplo de coordinación del prompt se puede revisar sin cargar tareas", () => {
+  const ejemplo = promptWhatsApp().split("\n").find(linea => linea.includes('"coordinacion":"ingreso"') && linea.startsWith("{"));
+  const revision = interpretar(ejemplo);
+  assert.equal(revision.coordinacion, "ingreso");
+  assert.equal(revision.contexto.length, 2);
+  assert.equal(revision.dudas.length, 1);
+  assert.deepEqual(aplicar({}, revision.sugerencias), { equipo: "PC de escritorio" });
+});
 
 test("Repetir una importación conserva el detalle con comas una sola vez", () => {
   const { sugerencias } = interpretar('{"detalle":"Al arrancar, después de actualizar"}');

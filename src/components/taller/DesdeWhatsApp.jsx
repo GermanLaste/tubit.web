@@ -54,7 +54,7 @@ export default function DesdeWhatsApp({ orden, cerrar, aceptar }) {
     try {
       const resultado = interpretar(json);
       revisar(resultado);
-      marcar(resultado.sugerencias.map((s) => !reemplaza(orden, s)));
+      marcar(resultado.sugerencias.map((s) => s.titulo !== "Detalle" && !reemplaza(orden, s)));
       avisar("");
       requestAnimationFrame(() => titulo.current?.focus());
     } catch (e) {
@@ -101,9 +101,17 @@ export default function DesdeWhatsApp({ orden, cerrar, aceptar }) {
             <FileUp size={17} /> Abrir archivo .json
             <input type="file" accept=".json,application/json" onChange={leerArchivo} />
           </label>
-          <p className="notaChat">El prompt sólo incluye el catálogo. TuBit revisa el JSON en este dispositivo. El nombre y el teléfono se completan en la orden.</p>
+          <p className="notaChat">El prompt incluye instrucciones, ejemplos ficticios y el catálogo. TuBit revisa el JSON en este dispositivo.</p>
         </> : <>
-          <p>Quitá lo que no corresponda. Las frases son las que devolvió ChatGPT. Comparalas con el chat original.</p>
+          {(revision.coordinacion || !!revision.contexto.length) && <div className="contextoChat">
+            <strong>{revision.coordinacion === "ingreso" ? "Quiere coordinar cuándo dejar el equipo"
+              : revision.coordinacion === "retiro" ? "Quiere coordinar cuándo retirar el equipo"
+              : "Contexto del mensaje"}</strong>
+            {revision.coordinacion && <p>Respondé con los días y horarios disponibles.</p>}
+            {!!revision.contexto.length && <ul>{revision.contexto.map((dato,i) => <li key={i}>{dato}</li>)}</ul>}
+            <p className="notaChat">Sólo para revisar. No se guarda ni se imprime.</p>
+          </div>}
+          {!!revision.sugerencias.length && <p>Compará con el chat. Sólo se agrega a la orden lo que quede marcado.</p>}
           {revision.sugerencias.map((s,i) => (
             <label key={i} className="datoChat">
               <input type="checkbox" checked={marcadas[i]} aria-label={s.valor}
@@ -112,6 +120,7 @@ export default function DesdeWhatsApp({ orden, cerrar, aceptar }) {
                 <small>{s.titulo}</small>
                 <strong>{s.valor}</strong>
                 {s.cita && <span>«{s.cita}»</span>}
+                {s.titulo === "Detalle" && <em>Si lo marcás, se imprime como falla o pedido.</em>}
                 {reemplaza(orden, s) && <em>Si lo marcás, reemplaza «{orden[s.campo]}».</em>}
               </span>
             </label>
@@ -120,7 +129,9 @@ export default function DesdeWhatsApp({ orden, cerrar, aceptar }) {
             <strong>Por confirmar con el cliente</strong>
             <ul>{revision.dudas.map((d,i) => <li key={i}>{d}</li>)}</ul>
           </div>}
-          <p className="notaChat">Podés editar todo en la orden. Las citas y las dudas quedan afuera. No se guarda ni se imprime nada en este paso.</p>
+          <p className="notaChat">{revision.sugerencias.length
+            ? "Podés editar la orden antes de guardarla. Las citas y las dudas quedan afuera."
+            : "No hay datos para agregar a la orden. Podés cerrar esta revisión."}</p>
         </>}
       </div>
       {error && <p role="alert">{error}</p>}
@@ -129,10 +140,12 @@ export default function DesdeWhatsApp({ orden, cerrar, aceptar }) {
           revisar(null); avisar("");
           requestAnimationFrame(() => entrada.current?.focus());
         }}>Volver</button>}
-        <button className="principal" disabled={revision ? !elegidas.length : !json.trim()}
+        {revision && !revision.sugerencias.length
+          ? <button className="principal" onClick={() => dialogo.current.close()}>Entendido</button>
+          : <button className="principal" disabled={revision ? !elegidas.length : !json.trim()}
           onClick={revision ? confirmar : avanzar}>
           {revision ? "Aplicar a la orden (" + elegidas.length + ")" : "Revisar sugerencias"}
-        </button>
+        </button>}
       </footer>
     </dialog>
   );

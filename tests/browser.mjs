@@ -23,7 +23,18 @@ export async function shot(page, name, width) {
   await page.setViewportSize({ width, height: width > 900 ? 960 : 844 });
   await page.evaluate(async () => {
     await document.fonts.ready;
-    await Promise.all([...document.images].filter((i) => i.src || i.srcset).map((i) => i.decode()));
+    const images = [...document.images].filter(i => i.src || i.srcset);
+    const y = scrollY;
+    for (const img of images) {
+      if (!img.complete && img.loading === "lazy") img.scrollIntoView({behavior:"instant"});
+      let timeout;
+      try {
+        await Promise.race([img.decode(), new Promise((_, reject) => {
+          timeout = setTimeout(() => reject(Error("No se pudo cargar la imagen de la captura")), 8000);
+        })]);
+      } finally { clearTimeout(timeout); }
+    }
+    window.scrollTo({top:y,behavior:"instant"});
   });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
   return page.screenshot({

@@ -50,7 +50,7 @@ test("Informes de diagnóstico separados, privados, versionados y sin duplicados
     intento: crypto.randomUUID(),
   };
   const { id } = await llamada(db, "recibir", ingreso);
-  await llamada(db, "estado", { id, diagnostico: "INTERNO", estado: "Diagnóstico" });
+  await llamada(db, "estado", { id, diagnostico: "INTERNO", estado: "Diagnóstico", revisionEstado: 0, intento: crypto.randomUUID() });
   const antes = await llamada(db, "ficha", { id });
   const rpc = (accion, p = {}, uid = tecnico, aal = "aal2") =>
     llamada(db, accion, { id, ...p }, uid, aal, "informes");
@@ -200,7 +200,7 @@ test("Equipo · alta restringida, reparto, historial, pausa y acceso por orden",
       uno,
     ),
   );
-  await operar("estado", { ...a, estado: "Pruebas" });
+  await operar("estado", { ...a, estado: "Pruebas", revisionEstado: 0, intento: crypto.randomUUID() });
   await operar(
     "emitirInforme",
     {
@@ -217,7 +217,7 @@ test("Equipo · alta restringida, reparto, historial, pausa y acceso por orden",
   await denegar(operar("ficha", a));
   await assert.rejects(operar("verInforme", a, "informes"));
   assert.equal((await operar("verInforme", a, "informes", dos)).versiones.length, 1);
-  await admin("estado", { ...b, estado: "Entregado" });
+  await admin("estado", { ...b, estado: "Entregado", revisionEstado: 0, intento: crypto.randomUUID() });
   await admin("habilitarTecnico", { id: dos, habilitado: false });
   await denegar(operar("hoy", {}, "taller", dos));
   const final = await admin("ficha", a);
@@ -292,8 +292,9 @@ test("Recepción, permisos y transacciones reales en PostgreSQL", async (t) => {
   const ficha = await llamada(db, "ficha", a);
   assert.equal(ficha.constancia.costo, 0);
   assert.ok(!JSON.stringify(ficha.constancia).includes("privado"));
-  await assert.rejects(llamada(db, "estado", { ...a, estado: "Cancelado" }));
-  await llamada(db, "estado", { ...a, estado: "Listo", diagnostico: "prueba" });
+  const seguimiento = { ...a, revisionEstado: ficha.revisionEstado, intento: crypto.randomUUID() };
+  await assert.rejects(llamada(db, "estado", { ...seguimiento, estado: "Cancelado" }), { code: "23514" });
+  await llamada(db, "estado", { ...seguimiento, estado: "Listo", diagnostico: "prueba" });
   assert.deepEqual((await llamada(db, "ficha", a)).constancia, ficha.constancia);
   await llamada(db, "recibir", { ...p, intento: crypto.randomUUID(), clienteId: hoy.clientes[0].id });
   const c = await llamada(db, "recibir", {

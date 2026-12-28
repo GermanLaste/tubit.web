@@ -3,12 +3,27 @@ import sharp from "sharp";
 
 export const limite = (import.meta.env?.TUBIT_FOTO_MB ?? 12) * 1024 * 1024;
 export const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
-const abrir = (bytes) => sharp(bytes, { limitInputPixels: 40000000, failOn: "warning" });
-export async function preparar(bytes) {
-  if (!bytes.length || bytes.length > limite) throw Error();
-  const imagen = abrir(bytes);
+
+// Firmas de https://mimesniff.spec.whatwg.org/#matching-an-image-type-pattern
+function formatoInicial(bytes) {
+  const coincide = (firma, inicio = 0) => firma.every((b, i) => bytes[inicio + i] === b);
+  if (coincide([0xff, 0xd8, 0xff])) return "jpeg";
+  if (coincide([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return "png";
+  if (coincide(Buffer.from("RIFF")) && coincide(Buffer.from("WEBPVP"), 8)) return "webp";
+  throw Error("Cabecera de imagen no admitida.");
+}
+
+async function abrir(bytes) {
+  if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > limite)
+    throw Error("Tamaño o contenido de imagen no válido.");
+  const formato = formatoInicial(bytes);
+  const imagen = sharp(bytes, { limitInputPixels: 40000000, failOn: "warning" });
   const meta = await imagen.metadata();
-  if (!["jpeg", "png", "webp"].includes(meta.format) || meta.pages > 1) throw Error();
+  if (meta.format !== formato || meta.pages > 1) throw Error();
+  return imagen;
+}
+export async function preparar(bytes) {
+  const imagen = await abrir(bytes);
   // La recodificación completa comprueba que el contenido se puede decodificar.
   const mini = await imagen
     .rotate()
@@ -18,7 +33,8 @@ export async function preparar(bytes) {
   return { mini, huella: createHash("sha256").update(bytes).digest("hex") };
 }
 export async function derivar(bytes, recorte) {
-  const { data, info } = await abrir(bytes)
+  const imagen = await abrir(bytes);
+  const { data, info } = await imagen
     .rotate()
     .resize({ width: 2400, height: 2400, fit: "inside", withoutEnlargement: true })
     .removeAlpha()

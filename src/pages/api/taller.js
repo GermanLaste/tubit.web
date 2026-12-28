@@ -104,15 +104,54 @@ export async function ALL(ctx) {
         return responder(null, 422);
       return responder(await usuario.rpc(accion, { clienteId: datos.clienteId }, "equipos_cliente"));
     }
-    if (accion === "hoy" && !usuario.tecnico.administrador && datos.seccion && datos.seccion !== "inicio") return responder(null, 403);
-    if (!["hoy", "borrador", "recibir", "ficha", "estado"].includes(accion)) return responder(null, 400);
+    if (["archivar", "restaurarCliente"].includes(accion)) {
+      if (!esClave(datos?.id)) return responder(null, 422);
+      return responder(await usuario.rpc(accion, { id: datos.id }));
+    }
+    if (accion === "eliminarBorrador") {
+      if (!esClave(datos?.intento) || datos.original?.intento !== datos.intento) return responder(null, 422);
+      return responder(await usuario.rpc(accion, { intento: datos.intento, original: datos.original }));
+    }
+    if (accion === "hoy" && datos?.seccion !== undefined) {
+      const { seccion, consulta = "", responsable = "", cursor } = datos;
+      if (!["inicio", "cerradas", "clientes", "sugerencias", "archivados", "historial"].includes(seccion))
+        return responder(null, 422);
+      if (!usuario.tecnico.administrador && ["clientes", "sugerencias", "archivados", "historial"].includes(seccion))
+        return responder(null, 403);
+      if (typeof consulta !== "string" || consulta.length > 280 ||
+          (responsable !== "" && responsable !== "sin" && !esClave(responsable)))
+        return responder(null, 422);
+      if (seccion === "historial" && !esClave(consulta)) return responder(null, 422);
+      const p = { seccion, consulta: consulta.trim(), responsable };
+      if (cursor !== undefined) {
+        if (["cerradas", "historial"].includes(seccion) && Number.isSafeInteger(cursor?.folio) && cursor.folio > 0)
+          p.cursor = { folio: cursor.folio };
+        else if (["clientes", "archivados"].includes(seccion) && esClave(cursor?.id) &&
+                 typeof cursor.nombre === "string" && cursor.nombre.length <= 240)
+          p.cursor = { id: cursor.id, nombre: cursor.nombre };
+        else return responder(null, 422);
+      }
+      return responder(await usuario.rpc("hoy", p));
+    }
+    if (!["hoy", "borrador", "recibir", "corregirIngreso", "ficha", "estado"].includes(accion)) return responder(null, 400);
     const p = {};
     for (const [key, max] of Object.entries(limites)) {
       if (datos[key] == null) continue;
       if (typeof datos[key] !== "string" || datos[key].length > max) return responder(null, 422);
       p[key] = datos[key].trim();
     }
-    if (accion === "recibir") {
+    // Si la ficha aún no tiene revisión, 001–009 aceptan la escritura
+    // anterior y 011 la rechaza con conflicto para que se recargue.
+    if (accion === "estado" && (datos.revisionEstado !== undefined || datos.intento !== undefined)) {
+      if (!esClave(p.intento) || !Number.isSafeInteger(datos.revisionEstado) || datos.revisionEstado < 0)
+        return responder(null, 422);
+      p.revisionEstado = datos.revisionEstado;
+    }
+    if (accion === "corregirIngreso") {
+      if (!Number.isSafeInteger(datos.versionIngreso) || datos.versionIngreso < 1) return responder(null, 422);
+      p.versionIngreso = datos.versionIngreso;
+    }
+    if (accion === "recibir" || accion === "corregirIngreso") {
       if (
         !p.cliente ||
         !p.equipo ||

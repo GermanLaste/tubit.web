@@ -37,6 +37,27 @@ try {
   await btn("Fotos y trabajo").click();
   await btn("Crear borrador de trabajo").waitFor();
   const input = page.locator("input[type=file]").last();
+  const exceso = page.locator(".fotos [role=alert]").filter({ hasText: "La foto es demasiado grande" });
+  // El archivo excesivo se detiene antes de la red. El segundo caso simula
+  // un rechazo del alojamiento aunque el tamaño local sea admisible.
+  let envios = 0;
+  await page.route("**/api/trabajos", async (route) => {
+    envios++;
+    await route.fulfill({ status: 413 });
+  }, { times: 1 });
+  for (const [i, buffer] of [Buffer.alloc(12 * 1024 * 1024 + 1), entrada].entries()) {
+    await input.setInputFiles({ ...foto, buffer });
+    await exceso.waitFor();
+    assert.equal(envios, i);
+    assert.match(await exceso.innerText(), /copia JPG de menos de 12 MB.*Elegir fotos/);
+    assert.equal(await btn("Reintentar foto").count(), 0);
+    if (i === 0) await shot(page, "foto-grande", 390);
+    await btn("Quitar").focus();
+    await page.keyboard.press("Enter");
+    await exceso.waitFor({ state: "hidden" });
+    assert.ok(await btn("Elegir fotos").evaluate(el => document.activeElement === el));
+    assert.equal((await (await api("ver")).json()).fotos.length, 0);
+  }
   await input.setInputFiles({ ...foto, buffer: Buffer.from("imagen inválida") });
   await btn("Reintentar foto").waitFor();
   await btn("Quitar").click();

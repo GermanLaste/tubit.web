@@ -1,0 +1,41 @@
+.directorio .tituloCliente {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.directorio .tituloCliente h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.directorio article {
+  display: flex;
+  flex-direction: column;
+}
+.directorio .ultimoEquipo {
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
+.directorio article .atajos {
+  margin-top: auto;
+  padding-top: 8px;
+}
+.panel .directorio .quitarCliente {
+  flex: 0 0 44px;
+  padding: 0;
+  color: var(--muted);
+  border-color: #cbd6cf;
+}
+.panel .directorio .quitarCliente:hover {
+  background: #fff2ce;
+  color: #8c3500;
+}
+.datosHistorial,
+.avisoDirectorio:not(:empty) {
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.datosHistorial p {
+  margin-top: 6px;
+  color: var(--muted);
+}

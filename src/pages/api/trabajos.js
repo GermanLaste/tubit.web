@@ -84,13 +84,16 @@ export async function POST(ctx) {
       return responder(r);
     }
     if (accion === "guardar") {
+      if (revision != null && (typeof revision !== "string" || !uuid.test(revision)))
+        return responder(null, 422);
       const d = limpiar(datos);
       if (!d) return responder(null, 422);
-      return responder(await rpc(accion, { orden, datos: d }));
+      return responder(await rpc(accion, { orden, datos: d, revision }));
     }
     if (accion === "publicar") {
       const r = await rpc("ver", { orden });
-      if (!revision || revision !== r.revision || r.publicado || !publicable(r.borrador))
+      if (revision && (revision !== r.revision || r.publicado)) return responder(null, 409);
+      if (!revision || !publicable(r.borrador))
         return responder(null, 422);
       const archivos = [];
       try {
@@ -105,6 +108,7 @@ export async function POST(ctx) {
         // Una respuesta perdida puede corresponder a una publicación confirmada.
         const actual = await rpc("ver", { orden });
         if (!actual.publicado) await Promise.all(archivos.map((id) => archivo("publico", id, "borrar")));
+        if (actual.revision !== revision || actual.publicado) return responder(null, 409);
         throw e;
       }
     }
@@ -116,6 +120,7 @@ export async function POST(ctx) {
     return responder(null, 400);
   } catch (e) {
     if (e instanceof EntradaInvalida) return responder(null, e.estado);
+    if (e.code === "PT409") return responder(null, 409);
     if (e.code === "42501") return responder(null, 403);
     return responder(null, e.code?.match(/^(22|23|P0)/) ? 422 : 503);
   }

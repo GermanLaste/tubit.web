@@ -66,9 +66,40 @@ try {
   await respuesta.fill("Texto suelto");
   await boton("Revisar sugerencias").click();
   await page.getByText(/Pegá sólo la respuesta/).waitFor();
+  // Formato anterior. Un preparativo sin servicio no debe terminar impreso por defecto.
+  await respuesta.fill(JSON.stringify({equipo:"pc", detalle:"Respaldo pendiente.", dudas:["¿Traés las piezas?"]}));
+  await boton("Revisar sugerencias").click();
+  assert.equal(await campo("Respaldo pendiente.").isChecked(),false);
+  await boton("Aplicar a la orden (1)").waitFor();
+  await boton("Volver").click();
+  await respuesta.fill('{"coordinacion":"retiro"}');
+  await boton("Revisar sugerencias").click();
+  await boton("Entendido").click();
+  await boton("Desde WhatsApp").click();
+  const ingreso = prompt.split("\n").find(linea=>linea.startsWith("{") && linea.includes('"coordinacion":"ingreso"'));
+  await respuesta.fill(ingreso);
+  await boton("Revisar sugerencias").focus();
+  await page.keyboard.press("Enter");
+  await page.getByText(/Quiere coordinar cuándo dejar/).waitFor();
+  await page.getByText(/Ya tiene el disco y la memoria/).waitFor();
+  assert.equal(await page.getByRole("dialog").getByRole("checkbox").count(),1);
+  await page.evaluate(()=>document.fonts.ready);
+  for(const width of [360,390,768,1440]){
+    await page.setViewportSize({width,height:844});
+    await captura("chat-coordinacion");
+  }
+  await boton("Aplicar a la orden (1)").focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await campo("Equipo").inputValue(),"PC de escritorio");
+  for(const nombre of ["Falla o pedido","Accesorios","Archivos a preservar · privado"])
+    assert.equal(await campo(nombre).inputValue(),"");
+  await campo("Equipo").fill("");
+  await page.setViewportSize({width:390,height:844});
+  await boton("Desde WhatsApp").click();
   await respuesta.fill("```json\n"+json+"\n```");
   await boton("Revisar sugerencias").click();
   await campo("Está lenta").uncheck();
+  await campo("Ampliar a 16 GB").check();
   await captura("chat-revision");
   await boton("Aplicar a la orden (7)").click();
   assert.equal(await campo("Equipo").inputValue(),"Notebook · Lenovo IdeaPad");
