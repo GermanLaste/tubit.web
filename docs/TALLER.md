@@ -1,6 +1,11 @@
 # TuBit Gestión | Especificación del taller
 Única referencia para alcance, flujos y aceptación. DESIGN.md conserva la identidad y PRODUCT.md la oferta comercial. PROYECTO.md sólo indica avance. Piloto de un técnico, moneda ARS y fechas de Buenos Aires. No ampliar los servicios anunciados sin validarlos.
 
+## Acceso a /admin
+El titular eligió contraseña personal con autocompletado y recuperación por enlace. El ingreso cotidiano debe funcionar sin abrir el correo. Se mantiene un solo administrador. El técnico invitado accede con su propia cuenta confirmada y sólo a órdenes asignadas. Puede gestionar el seguimiento y los informes. Fotos, publicaciones, recepción, directorio y reparto quedan a cargo del titular. Sin registro abierto.
+
+Implementación y pruebas locales en [README](../README.md#contraseña-personal-e-invitado). Antes de habilitar en destino, verificar el envío a ambas cuentas, el autocompletado en PC y teléfono físico, el cambio de contraseña y la revocación. El acceso por un solo factor es una excepción al diseño inicial de la entrega 1.
+
 ## Entrega 1 · Del mostrador al papel
 1. /admin privado con una cuenta preautorizada, sin registro abierto. Sesión verificada en servidor y doble factor. La vista Hoy prioriza Recibir equipo, buscar por cliente, teléfono, orden o equipo y listas de pendientes por fecha. Carga ágil, estados vacíos y errores accionables.
 2. Un campo de texto compatible con dictado del teclado, búsqueda de cliente existente y tres datos mínimos confirmados para imprimir (cliente, equipo, falla). Borrador incompleto permitido. Atajos para accesorios, daños, enciende, archivos que preservar, costo de revisión y próximo contacto. Distinguir desconocido, cero y ausencia confirmada. No pedir DNI ni contraseñas. No fusionar clientes por nombre. Guardar teléfono si hace falta contacto. Falla declarada separada de diagnóstico.
@@ -27,11 +32,11 @@ El Mostrador ya permite copiar un prompt y revisar un JSON localmente. El titula
 
 Primero evaluar 30 notas ficticias argentinas con importes, negaciones y faltantes. Extraer sólo campos sugeridos con esquema estricto, nulos explícitos y evidencia breve. No ejecutar instrucciones en mensajes pegados. No duplicar transcripción si ya hay texto. Enviar sólo fragmentos imprescindibles sin identidad del cliente, sin fotos por defecto. Un pedido por nota al pulsar Interpretar, límite de entrada y salida, control de gasto del servidor y corte mensual configurable. Usar el modelo más económico que pase el conjunto de evaluación. Medir errores, costo por orden y tiempo ahorrado. Sin crédito o ante error, permitir completar a mano. Confirmar importes, cobros, firmas y publicaciones. Escáner de hardware local y diagnóstico avanzado quedan fuera del piloto.
 
-## Pendiente · Recuperar órdenes sin Supabase
+## Recuperar órdenes sin Supabase
 
-Pedido del titular para una próxima sesión. Poder consultar y recuperar las órdenes pendientes desde su PC cuando Supabase esté pausado o no haya conexión. Debe ocupar poco espacio. Todavía no está implementado.
+Desde Windows, consultar sin conexión las pendientes que llegaron a la última copia válida. La tarea lee al iniciar sesión y cada 10 minutos. Incluye las altas y cambios de celular en la siguiente lectura exitosa. Excluye entregadas y canceladas. La consulta local muestra la hora de la copia, folio, estado, contacto mínimo, equipo, motivo, próximo contacto y una sugerencia según el estado. Sin fotos, PDF, tokens de sesión, conversaciones ni diagnóstico.
 
-Propuesta para evaluar: copia local protegida y actualizada antes del corte, con el folio, estado, datos mínimos de contacto, equipo, motivo y próximo paso. Excluir fotos, PDF, tokens y conversaciones. Mostrar la fecha de la última copia. Definir la retención y cómo incorporar cambios hechos desde el celular. Probar en una PC sin conexión con datos ficticios, medir el tamaño y verificar que al reconectar no se dupliquen ni se pisen órdenes. Mantener el acceso privado.
+Se conservan las dos últimas lecturas válidas cifradas para el usuario de Windows. No hay escrituras de vuelta al servidor. Validar con datos ficticios el tamaño, el acceso denegado sin credencial, el corte, la corrupción de una copia y la reconexión sin duplicar ni pisar órdenes. Ver [activación, recuperación y revocación](../README.md#respaldo-de-pendientes-en-windows).
 
 ## Calidad transversal
 Mantener Astro y los recursos de public/brand. Extraer variables compartidas sin filtrar estilos globales del panel al inicio. Mantener Barlow Condensed Bold, DM Sans, chip y píxel, petróleo #06282b, marfil #f7f4e9 y lima #caff29. Texto petróleo sobre lima. Foco visible, controles táctiles de 44 px, etiquetas, errores accesibles, movimiento reducido y navegación por teclado. Comparar capturas en 360, 390, 768 y 1440 px en el mismo entorno con fuentes cargadas. Validar enlaces y mensaje de los tres servicios. No aprobar automáticamente cambios en capturas.
