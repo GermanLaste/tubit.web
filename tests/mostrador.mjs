@@ -70,7 +70,8 @@ try {
   await page.keyboard.press("Space");
   assert.equal(await campo("Equipo").inputValue(), "PC gamer");
   await boton("Fallas").click();
-  assert.equal(await page.locator(".producto").count(), 36);
+  assert.equal(await page.locator(".producto").count(), 20);
+  assert.equal(await boton("No carga la batería").count(), 0);
   await captura("fallas", 1440);
   await boton("Sin imagen").click();
   await boton("No enciende").click();
@@ -78,7 +79,8 @@ try {
   assert.equal(await campo("Falla o pedido").inputValue(), "Sin imagen");
   await boton("Todo").click();
   await campo("Buscar en el catálogo").fill("cable");
-  assert.equal(await page.locator(".producto").count(), 6);
+  assert.equal(await page.locator(".producto").count(), 4);
+  assert.equal(await boton("Cable Lightning").count(), 0);
   await boton("Cable HDMI").click();
   await boton("Todo").click();
   await boton("Teclado").click();

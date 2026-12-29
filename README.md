@@ -69,6 +69,12 @@ La máscara limita lo que queda a la vista. La sesión del titular recibe el nú
 
 Entrá al [panel privado](https://tubit-tecnico.netlify.app/admin). Después de tres fallos, TuBit pausa el ingreso con contraseña durante **15 minutos por cuenta**. Cambiar de navegador no reinicia el contador. Podés usar **Crear o recuperar contraseña** y abrir el enlace en el mismo navegador y perfil donde lo pediste. [Acceso, invitación y recuperación](docs/operacion.md#contraseña-personal-e-invitado).
 
+### Catálogo del mostrador
+
+Al elegir uno de los 16 equipos se ocultan las tarjetas de equipos y se filtran los servicios, fallas y accesorios. Por ejemplo, **PC de escritorio** reduce las 142 opciones a 74. La búsqueda, los rubros y los favoritos respetan esa selección. Podés cambiar o quitar el equipo desde el selector. Revisá los pedidos y accesorios que ya habías anotado, porque se conservan.
+
+En el celular, tocá **★ Favoritos → Mostrar atajos en Todo** y volvé a **Todo**. La fila ofrece favoritos compatibles, servicios del equipo y **Solo diagnóstico**. Viene desactivada y el navegador recuerda tu elección.
+
 ### Historial, papelera y correcciones de recepción
 
 - **Clientes → Buscar órdenes** reúne las visitas de la persona elegida, incluso si hay otra con el mismo nombre.
@@ -91,11 +97,13 @@ Entrá al [panel privado](https://tubit-tecnico.netlify.app/admin). Después de 
 
 ### Actualizar el seguimiento de órdenes
 
-La rama `main` publica en Netlify. La versión de producción incluye las migraciones **011, 012, 013, 014, 016 y 017**. La 016 se instaló después de la 014 y funciona sin la 015. La 010 es opcional para Windows. Verificá el esquema antes de aplicar cambios y ensayá la actualización sobre una copia restaurada. [Procedimiento de actualización](docs/operacion.md#actualizar-el-seguimiento-de-órdenes).
+La rama `main` publica en Netlify. Producción incluye las migraciones **001 a 009 y 011 a 017** y el acceso del técnico invitado. La [015 de borradores](supabase/migrations/015_borradores.sql) se aplicó después de la 017. Si otra sesión guardó una versión más reciente, el panel conserva tu edición y avisa del conflicto.
 
-**En esta copia local** también se prueban la [015 de borradores](supabase/migrations/015_borradores.sql) y una fila opcional de favoritos. En producción evitá editar el mismo borrador en dos dispositivos al mismo tiempo.
+Verificá el esquema antes de aplicar cambios y ensayá la actualización sobre una copia restaurada. [Procedimiento de actualización](docs/operacion.md#actualizar-el-seguimiento-de-órdenes).
 
 ### Respaldo de pendientes en Windows
+
+La **010** es opcional y sigue fuera de producción. Antes de activarla hay que corregir la consulta que incluye órdenes de la papelera entre las pendientes.
 
 Si se corta Internet y ya configuraste la copia local, abrí **Consultar pendientes.cmd** desde la cuenta de Windows que la creó. Revisá la fecha antes de usarla. [Preparar la consulta sin conexión](docs/operacion.md#respaldo-de-pendientes-en-windows).
 
@@ -110,7 +118,9 @@ Elegí la fila que corresponda. Las pruebas de navegador usan el servidor aislad
 | Cambio | Primera comprobación |
 | --- | --- |
 | Documentación o instrucciones | Revisar el texto modificado y sus enlaces. |
-| Búsqueda del catálogo | `node --test tests/catalogo.test.mjs` |
+| Búsqueda y compatibilidad por equipo | `node --test tests/catalogo.test.mjs` y, si cambia la interfaz, `node tests/catalogo.mjs` |
+| Migraciones y revisión de borradores | `node --test tests/actualizar-produccion.test.mjs tests/borradores.test.mjs` |
+| Atajos móviles con el compilado local de Netlify y dominio ficticio | `node tests/netlify.mjs --navegador --atajos` |
 | Fechas del taller | `node --test tests/fechas.test.mjs` |
 | Filtros, folios y órdenes cerradas | `node --test tests/filtrar-ordenes.test.mjs` |
 | Interpretación de mensajes | `node --test tests/whatsapp.test.mjs` |

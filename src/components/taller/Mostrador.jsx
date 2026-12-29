@@ -34,6 +34,7 @@ import useListado from "./useListado.js";
 import "./atajos.css";
 import {
   opciones,
+  equipos,
   elegido,
   familias,
   rubrosPara,
@@ -83,11 +84,10 @@ export default function Mostrador({
   verBorradores,
   esBorrador,
   abrirDetalle = false,
-  ficticio = false,
   mostrar,
   consultar,
 }) {
-  const [categoria, filtrar] = useState("todo"),
+  const [categoriaElegida, filtrar] = useState("todo"),
     [q, buscar] = useState("");
   const detalle = abrirDetalle;
   const ingresoDirecto = useRef(abrirDetalle && !esBorrador);
@@ -96,10 +96,10 @@ export default function Mostrador({
   const orden = useRef(),
     verOrden = useRef();
   const [favoritos, marcar] = useState(leerFavoritos);
-  const [usarAtajos, mostrarAtajos] = useState(() => ficticio && leerAtajos());
+  const [usarAtajos, mostrarAtajos] = useState(leerAtajos);
   const [avisoLocal, informar] = useState("");
-  const [familia, cambiarFamilia] = useState("");
-  const [rubro, cambiarRubro] = useState("");
+  const [familiaElegida, cambiarFamilia] = useState("");
+  const [rubroElegido, cambiarRubro] = useState("");
   const [preferencia, elegirFila] = useState(leerFila);
   const [maximo, limitar] = useState(2);
   const catalogo = useRef();
@@ -120,7 +120,6 @@ export default function Mostrador({
       informar("La cantidad por fila se mantiene hasta salir del mostrador.");
     }
   }
-  const opcionesVisibles = buscarOpciones(categoria, q, favoritos, familia, rubro);
   function volverArriba() {
     if (window.scrollY > 80) window.scrollTo(0, 0);
   }
@@ -144,9 +143,14 @@ export default function Mostrador({
   const seleccion = opciones.filter((o) => elegido(d, o));
   const seleccionadas = new Set(seleccion);
   const visibles = elegido(d, diagnostico) ? [...seleccion, diagnostico] : seleccion;
-  const equipo = seleccion.find(([tipo]) => tipo === "equipo")?.[4];
+  const equipo = seleccion.find(([tipo]) => tipo === "equipo");
+  const familia = equipo ? "" : familiaElegida;
+  const categoria = equipo && categoriaElegida === "equipo" ? "todo" : categoriaElegida;
+  const rubros = rubrosPara(familia, equipo);
+  const rubro = rubros.includes(rubroElegido) ? rubroElegido : "";
+  const opcionesVisibles = buscarOpciones(categoria, q, favoritos, familia, rubro, equipo);
   const tieneServicio = seleccion.some(([tipo]) => tipo === "servicio");
-  const atajos = usarAtajos ? opciones.filter((op) => favoritos.includes(op[2])) : [];
+  const atajos = usarAtajos ? opcionesVisibles.filter((op) => favoritos.includes(op[2])) : [];
   useEffect(() => {
     if (detalle) orden.current?.focus();
     else if (verOrden.current?.offsetWidth && document.activeElement === document.body)
@@ -182,6 +186,10 @@ export default function Mostrador({
       return;
     }
     set({ ...d, [k]: valor });
+    if (k === "equipo") {
+      restablecer();
+      requestAnimationFrame(() => catalogo.current?.querySelector(".refinar select")?.focus({ preventScroll: true }));
+    }
     avisar((quitar ? "Quitaste " : "Agregaste ") + t);
   }
   return (
@@ -231,7 +239,7 @@ export default function Mostrador({
           </div>
         </div>
         <div className="filtros" role="group" aria-label="Filtrar catálogo">
-          {tipos.map(([key, label, Icon]) => (
+          {tipos.map(([key, label, Icon]) => key === "equipo" && equipo ? null : (
             <button key={key} aria-pressed={categoria === key} onClick={() => abrirCategoria(key)}>
               <Icon size={17} />
               {label}
@@ -239,14 +247,20 @@ export default function Mostrador({
           ))}
         </div>
         <div className="refinar">
-          <select aria-label="Tipo de equipo" value={familia} onChange={(e) => {
+          {equipo ? (
+            <select className="equipoElegido" aria-label="Cambiar equipo" value={equipo[2]}
+              onChange={e => sumar(equipos.find(op => op[2] === e.target.value) ?? equipo)}>
+              <option value="">Quitar equipo</option>
+              {equipos.map(([, nombre, id]) => <option key={id} value={id}>{nombre}</option>)}
+            </select>
+          ) : <select aria-label="Tipo de equipo" value={familia} onChange={(e) => {
             cambiarFamilia(e.target.value);
             cambiarRubro("");
             volverArriba();
           }}>
             <option value="">Todo equipo</option>
             {Object.entries(familias).map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
-          </select>
+          </select>}
           {(categoria === "servicio" || categoria === "todo") && (
             <select aria-label="Rubro de servicio" value={rubro} onChange={(e) => {
               cambiarRubro(e.target.value);
@@ -254,7 +268,7 @@ export default function Mostrador({
               volverArriba();
             }}>
               <option value="">Todo rubro</option>
-              {rubrosPara(familia).map((r) => <option key={r}>{r}</option>)}
+              {rubros.map((r) => <option key={r}>{r}</option>)}
             </select>
           )}
           <span className="cantidad" role="status">{opcionesVisibles.length}<span> opciones</span></span>
@@ -265,7 +279,7 @@ export default function Mostrador({
           )}
         </div>
         {avisoLocal && <p role="status">{avisoLocal}</p>}
-        {ficticio && categoria === "favoritos" && (
+        {categoria === "favoritos" && (
           <button className="movil activarAtajos" aria-pressed={usarAtajos} onClick={() => {
             mostrarAtajos(!usarAtajos);
             try {
@@ -281,12 +295,11 @@ export default function Mostrador({
           (equipo || !tieneServicio || atajos.length > 0) && (
           <div className="movil atajosCatalogo" role="group" aria-label="Accesos rápidos">
             {equipo && (
-              <button aria-label={"Servicios para " + familias[equipo]} onClick={() => {
+              <button aria-label={"Servicios para " + familias[equipo[4]]} onClick={() => {
                 abrirCategoria("servicio");
-                cambiarFamilia(equipo);
                 requestAnimationFrame(() => catalogo.current?.querySelector(".filtros [aria-pressed=true]")?.focus());
               }}>
-                <Wrench size={15} /> Para {familias[equipo]}
+                <Wrench size={15} /> Para {familias[equipo[4]]}
               </button>
             )}
             {!tieneServicio && (

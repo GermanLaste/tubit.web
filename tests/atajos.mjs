@@ -70,10 +70,12 @@ try {
   await page.keyboard.press("Enter");
   await boton("Cambio de fuente").waitFor();
   assert.equal(await boton("Cambio de batería").count(), 0);
-  assert.equal(await campo("Tipo de equipo").inputValue(), "pc");
+  assert.equal(await campo("Cambiar equipo").inputValue(), "pc");
   assert.ok(await boton("Servicios").evaluate(el => el === document.activeElement));
   await boton("Limpiar filtros").click();
-  assert.equal(await page.locator(".producto").count(), 142);
+  assert.equal(await page.locator(".producto.equipo").count(), 0);
+  assert.equal(await boton("Cambio de batería").count(), 0);
+  assert.equal(await boton("Cambio de fuente").count(), 1);
   await boton("Recibir equipo").click();
   assert.equal(await campo("Falla o pedido").inputValue(), "Solo diagnóstico, Sin imagen");
   await boton("Volver al catálogo").click();

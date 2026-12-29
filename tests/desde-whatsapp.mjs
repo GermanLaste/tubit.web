@@ -108,7 +108,9 @@ try {
   assert.equal(await campo("Cliente").inputValue(),"Cliente ficticio local");
   assert.equal(await campo("Costo de revisión en ARS").inputValue(),"990");
   await boton("Volver al catálogo").click();
-  for(const nombre of ["Notebook","Agregar RAM","Limpieza interna","Se recalienta","Cargador"])
+  assert.equal(await campo("Cambiar equipo").inputValue(),"notebook");
+  assert.equal(await page.locator(".producto.equipo").count(),0);
+  for(const nombre of ["Agregar RAM","Limpieza interna","Se recalienta","Cargador"])
     assert.equal(await boton(nombre).getAttribute("aria-pressed"),"true");
   assert.equal(await boton("Está lenta").getAttribute("aria-pressed"),"false");
   await boton("Se recalienta").click();

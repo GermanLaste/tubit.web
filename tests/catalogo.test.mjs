@@ -1,9 +1,31 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buscarOpciones, opciones, rubrosPara } from "../src/components/taller/catalogo.js";
+import { buscarOpciones, equipos, opciones, rubrosPara } from "../src/components/taller/catalogo.js";
 import { coincide } from "../src/components/taller/util.js";
 
 const ids = (...filtros) => buscarOpciones(...filtros).map((opcion) => opcion[2]);
+
+test("Un equipo elegido acota búsqueda, rubros y favoritos sin ofrecer otros equipos", () => {
+  for (const equipo of equipos) {
+    const visibles = buscarOpciones("todo", "", [], "", "", equipo);
+    assert.ok(visibles.every(([categoria]) => categoria !== "equipo"));
+    assert.deepEqual(rubrosPara("", equipo), [...new Set(visibles.map(o => o[5]).filter(Boolean))]);
+    const favoritos = opciones.map(o => o[2]);
+    assert.deepEqual(buscarOpciones("favoritos", "", favoritos, "", "", equipo), visibles);
+  }
+  const para = (id, q = "") => ids("todo", q, [], "", "", equipos.find(op => op[2] === id));
+  assert.deepEqual(para("pc", "batería"), []);
+  assert.ok(para("pc").includes("psu"));
+  assert.ok(para("notebook").includes("flex"));
+  assert.ok(!para("notebook").includes("gabinete"));
+  assert.ok(para("iphone").includes("lightning"));
+  assert.ok(!para("android").includes("lightning"));
+  assert.ok(para("ipad").includes("lapiz"));
+  assert.ok(!para("ipad").includes("vibrador"));
+  assert.ok(para("iphone").includes("vibrador"));
+  assert.ok(!para("macbook").includes("azul"));
+  assert.ok(para("aio").includes("display"));
+});
 
 test("la búsqueda compartida solo une cifras separadas con tres o más dígitos", () => {
   assert.ok(coincide("00 (12) 34-56", "2-34"));

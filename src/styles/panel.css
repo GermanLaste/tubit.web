@@ -422,6 +422,10 @@ article,
   font-size: .86rem;
   font-weight: 700;
 }
+.panel .refinar .equipoElegido {
+  background-color: #eff6e4;
+  border-color: #85a68b;
+}
 .refinar .cantidad {
   margin-left: auto;
   white-space: nowrap;

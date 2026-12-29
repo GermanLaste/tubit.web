@@ -15,7 +15,7 @@ El informe original incluye **34 mejoras**. También se incorporó la limpieza d
 
 - [x] **Teléfonos ocultos por defecto.** Directorio, papelera, historial, sugerencias, recepción y ficha muestran los últimos cuatro dígitos. El titular puede usar Ver durante 15 segundos o el lápiz para editar. En las respuestas del panel para el técnico, el servidor enmascara el teléfono de la ficha y los listados. [Prueba visual](../tests/telefonos.mjs) y [perfiles](../tests/equipo.mjs).
 - [x] **Tres intentos.** La [016](../supabase/migrations/016_intentos.sql) limita los intentos de contraseña de TuBit por cuenta y permite recuperación por correo. En el ensayo del servidor con seis solicitudes simultáneas, tres llegaron al proveedor simulado y el resto recibió la pausa. Los pedidos rechazados no alargan los 15 minutos.
-- [x] **Activación.** La 016 y el servidor compatible están publicados. La 015 de borradores sigue en la demo.
+- [x] **Activación.** La 016 y el servidor compatible están publicados. La 015 de borradores se aplicó después de la 017.
 - [ ] **Acceso real.** Verificar en destino el acceso, la recuperación y las protecciones propias del proveedor de identidad. No se agregaron CAPTCHA ni cifrado de teléfonos.
 
 ## Por dónde empezaría
@@ -109,9 +109,9 @@ Revisar [editor de fotos](../src/components/taller/Fotos.jsx#L47), [acción de p
 
 - [x] **TB-09 · Un toque para recibir en celular · S.** Órdenes y Clientes abren Nueva orden directamente, con foco en el primer campo pendiente. Se puede volver al catálogo y conservar una recepción en curso. [Prueba con teclado](../tests/recepcion-directa.mjs) a 360, 390, 768 y 1440 px.
 
-- [ ] **TB-10 · Priorizar lo frecuente · S.** [Ensayo local](../tests/atajos.mjs) con 10 recepciones por variante, alternadas a 390 px. Medianas automatizadas desde elegir la PC hasta la constancia de 231 ms con Favoritos y 385,5 ms con atajos. Ambas completaron las diez sin errores. La fila ahorró un toque. Queda desactivada por defecto y fuera de producción hasta comprobar una mejora con personas. En la demo, Favoritos → Mostrar atajos en Todo agrega favoritos, Solo diagnóstico y el filtro de servicios compatibles sin perder selecciones.
+- [x] **TB-10 · Priorizar lo frecuente · S.** En móvil, Favoritos → Mostrar atajos en Todo agrega favoritos compatibles, Solo diagnóstico y el filtro de servicios. Cada navegador empieza con la fila desactivada. El [ensayo local](../tests/atajos.mjs) completó diez recepciones por variante a 390 px. La fila ahorra un toque. Queda medir con personas si reduce el tiempo de atención.
 
-- [x] **TB-11 · Borradores seguros entre dos pantallas · M. Resuelto en la demo.** Guardar y confirmar controlan la revisión. Se muestran hora y versión. Ante un conflicto, se conserva el texto y se puede descartar solo la edición propia con confirmación. [Dos sesiones con teclado](../tests/borradores.mjs) y [pruebas de reintento, eliminación y orden emitida](../tests/borradores.test.mjs). La [015](../supabase/migrations/015_borradores.sql) y el panel compatible siguen pendientes de publicación. En producción evitá editar un borrador desde dos dispositivos.
+- [x] **TB-11 · Borradores seguros entre dos pantallas · M.** La [015](../supabase/migrations/015_borradores.sql) y el panel compatible están en producción. Guardar y confirmar controlan la revisión. Se muestran hora y versión. Ante un conflicto, se conserva el texto y se puede descartar solo la edición propia con confirmación. [Dos sesiones con teclado](../tests/borradores.mjs) y [pruebas de reintento, eliminación y orden emitida](../tests/borradores.test.mjs).
 
 - [ ] **TB-12 · Identificar el equipo físico · M.** «Equipos anteriores» reutiliza una descripción. Dos gabinetes iguales pueden compartirla. Ofrecer «Es el mismo equipo» o «Es otro con el mismo modelo», un alias privado y una ubicación. Imprimir en papel común etiquetas de folio y pieza para gabinete y bolsa, sin datos del cliente. Probar dos PC iguales y una tercera visita con una de ellas. El historial debe vincularse sólo cuando se confirme la identidad.
 
@@ -186,7 +186,7 @@ Antes de emitir documentos definitivos, acordar con el titular qué ofrece, qui�
 | Etapa | Trabajo que tomaría | Condición para avanzar |
 | --- | --- | --- |
 | Primer cambio completado | TB-01 con homónimos, teléfono compartido y órdenes activas y cerradas. | Historial individual comprobado con paginación. |
-| Integridad | Queda TB-11 para controlar también el guardado de borradores de recepción desde dos pantallas. | Ningún cambio se pierde en silencio. El papel y la publicación coinciden con lo confirmado. |
+| Integridad | Verificar TB-11 al modificar el guardado de borradores de recepción desde dos pantallas. | Ningún cambio se pierde en silencio. El papel y la publicación coinciden con lo confirmado. |
 | Piloto controlado | TB-05 a TB-08, TB-09, TB-15 y TB-29. El titular define conservación, recuperación y responsables. | Recepción, recarga, búsqueda, reimpresión, denegación a un visitante y restauración demostradas. |
 | Uso diario y consultas | Priorizar el resto de P1 según tiempo de atención y contactos pendientes. Probar TB-18 y TB-19 en la web por separado. | Hay mediciones comparables y se sabe qué cambio conservar. |
 | Crecimiento | TB-23 y TB-24 antes de caja. Resolver el resto de P2 según demanda. | Cada importe y autorización puede rastrearse a una versión. Evaluar P3 sólo con evidencia. |

@@ -317,7 +317,10 @@ if (process.argv.includes("--navegador")) {
   autorizado=true;
   const browser=await chromium.launch({channel:process.platform==="win32"?"msedge":undefined});
   try {
-    for(const [w,clave,visita] of [[1366,false],[390,false],[360,true],[390,true],[768,true],[1440,true],[390,true,true]]){
+    const casos = process.argv.includes("--atajos")
+      ? [[390,true]]
+      : [[1366,false],[390,false],[360,true],[390,true],[768,true],[1440,true],[390,true,true]];
+    for(const [w,clave,visita] of casos){
       process.env.TALLER_ACCESO=clave?"clave-titular":"correo-titular";
       password=anterior;
       const movil=w<=390;
@@ -442,15 +445,42 @@ if (process.argv.includes("--navegador")) {
       await page.getByText('Mostrador',{exact:true}).first().waitFor({timeout:10000});
       await page.getByRole('button',{name:'Desde WhatsApp',exact:true}).waitFor({timeout:10000});
       assert.equal(await page.locator('.producto').count(),142);
-      if (w === 390) {
-        await page.getByRole("button", { name: "Favoritos", exact: true }).click();
-        assert.equal(await page.locator(".activarAtajos").count(), 0);
-      }
       const cookies=await ctx.cookies();
       assert.ok(cookies.some(c=>c.name==='__Host-taller'&&c.secure&&c.httpOnly&&c.sameSite==='Strict'));
       assert.ok(cookies.every(c=>c.name!=='__Host-taller-enlace'));
       assert.deepEqual(errores,[]);
       assert.equal(await page.evaluate(()=>sessionStorage.length+localStorage.length),0);
+      if (w === 390 && clave) {
+        const boton = name => page.getByRole("button", { name, exact: true });
+        const activar = boton("Mostrar atajos en Todo");
+        const fila = page.getByRole("group", { name: "Accesos rápidos" });
+        await boton("Favoritos").press("Enter");
+        assert.equal(await activar.getAttribute("aria-pressed"), "false");
+        await activar.press("Space");
+        await boton("Todo").press("Enter");
+        await fila.waitFor();
+        await page.reload();
+        await fila.waitFor();
+        await boton("Favorito · Cambio de batería").press("Space");
+        await fila.getByRole("button", { name: "Atajo · Cambio de batería" }).waitFor();
+        await boton("PC de escritorio").press("Enter");
+        assert.equal(await page.locator(".producto.equipo").count(), 0);
+        assert.equal(await boton("Atajo · Cambio de batería").count(), 0);
+        assert.equal(await boton("Cambio de vibrador").count(), 0);
+        await fila.getByRole("button", { name: "Solo diagnóstico" }).press("Enter");
+        await page.screenshot({ path: "privado/pruebas/atajos-netlify.png" });
+        await page.setViewportSize({ width: 768, height: 844 });
+        assert.equal(await fila.isVisible(), false);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await boton("Favoritos").press("Enter");
+        await activar.press("Space");
+        await boton("Todo").press("Enter");
+        assert.equal(await fila.count(), 0);
+        assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).sort()),
+          ["tubit.mostrador.atajos.v1", "tubit.mostrador.favoritos.v1"]);
+        assert.deepEqual(errores, []);
+        console.log("Atajos opcionales · teclado, recarga, ancho y desactivación OK");
+      }
       console.log(w,clave?'px - recuperación y contraseña hasta Mostrador OK':'px - ingreso desde correo externo simulado hasta Mostrador OK');
       await ctx.close();
     }

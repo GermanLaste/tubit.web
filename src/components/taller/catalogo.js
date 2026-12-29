@@ -110,7 +110,7 @@ export const opciones = [
   ["servicio", "Cambio de botones de volumen", "volumen", "teclas laterales flex", "movil", "Pantalla y carcasa"],
   ["servicio", "Cambio de parlante", "parlante", "altavoz timbre audio sonido speaker", "movil", "Audio y cámara"],
   ["servicio", "Cambio de auricular interno", "interno", "llamadas oído altavoz escuchar", "movil", "Audio y cámara"],
-  ["servicio", "Cambio de micrófono", "micro", "audio llamadas mic grabación", "todos", "Audio y cámara"],
+  ["servicio", "Cambio de micrófono", "micro", "audio llamadas mic grabación", "portatil", "Audio y cámara"],
   ["servicio", "Cambio de cámara frontal", "frontal", "selfie delantera videollamada", "movil", "Audio y cámara"],
   ["servicio", "Cambio de cámara trasera", "trasera", "fotos enfoque principal posterior", "movil", "Audio y cámara"],
   ["servicio", "Cambio de vibrador", "vibrador", "vibración háptico motor", "movil", "Componentes"],
@@ -128,8 +128,8 @@ export const opciones = [
   ["falla", "No reconoce la SIM", "sim", "chip tarjeta sim red sin servicio", "movil"],
   ["falla", "Sin señal de red", "sinRed", "datos móviles antena sin servicio llamadas", "movil"],
   ["falla", "No se escucha al llamar", "llamada", "auricular audio llamada parlante", "movil"],
-  ["falla", "No me escuchan", "sinMic", "micrófono audio grabación llamadas"],
-  ["falla", "Falla la cámara", "sinCam", "fotos video selfie enfoque borroso"],
+  ["falla", "No me escuchan", "sinMic", "micrófono audio grabación llamadas", "portatil"],
+  ["falla", "Falla la cámara", "sinCam", "fotos video selfie enfoque borroso", "portatil"],
   ["falla", "Batería hinchada", "hinchada", "inflada tapa levantada batería", "portatil"],
   ["falla", "Carga intermitente", "interCarga", "ficha floja conector falso contacto pin", "portatil"],
   ["falla", "Falla el Bluetooth", "bluetooth", "bt auriculares conexión"],
@@ -183,23 +183,47 @@ const indice = opciones.map((opcion) => {
     palabras: terminos.toLowerCase().split(/\s+/),
   };
 });
-export function rubrosPara(familia) {
+export const equipos = opciones.filter(([categoria]) => categoria === "equipo");
+
+// Sólo se filtra por modelo si se eligió una tarjeta concreta. Una familia
+// manual sigue mostrando todos sus equipos antes de armar la orden.
+const excluir = {
+  android: ["lightning"],
+  tablet: ["lightning"],
+  iphone: ["microUsb", "microsd", "otg"],
+  ipad: ["microUsb", "microsd", "otg", "vibrador", "sinVibrar", "interno", "llamada"],
+  mini: ["armado", "gabinete", "gpu", "placa"],
+  aio: ["armado", "gabinete", "gpu", "placa"],
+  macbook: ["windows", "repararSO", "azul"],
+};
+function compatible({ opcion, para }, familia, equipo) {
+  if (!equipo) return !familia || para.includes(familia);
+  const [categoria, , id] = opcion;
+  if (categoria === "equipo") return false;
+  const modelo = equipo[2];
+  if (modelo === "aio" && ["display", "rota", "sinCam", "sinMic", "micro"].includes(id)) return true;
+  return para.includes(equipo[4]) && !excluir[modelo]?.includes(id);
+}
+
+export function rubrosPara(familia, equipo) {
   const rubros = new Set();
-  for (const { opcion, para } of indice) {
-    if (opcion[5] && (!familia || para.includes(familia))) rubros.add(opcion[5]);
+  for (const entrada of indice) {
+    const rubro = entrada.opcion[5];
+    if (rubro && compatible(entrada, familia, equipo)) rubros.add(rubro);
   }
   return [...rubros];
 }
-export function buscarOpciones(categoria, q, favoritos, familia = "", rubro = "") {
+export function buscarOpciones(categoria, q, favoritos, familia = "", rubro = "", equipo) {
   const consulta = normalizar(q);
   const palabras = consulta ? consulta.split(/\s+/) : [];
   const filtro = palabras.length > 1 && palabras.find((p) => familiaPorNombre.has(p));
   const tipoEquipo = familiaPorNombre.get(filtro);
-  return indice.filter(({ opcion, para, texto, palabras: exactas }) => {
+  return indice.filter(entrada => {
+    const { opcion, para, texto, palabras: exactas } = entrada;
     const [campo, , id, , , tipo] = opcion;
     if (categoria === "favoritos" ? !favoritos.includes(id) : categoria !== "todo" && categoria !== campo)
       return false;
-    if (familia && !para.includes(familia)) return false;
+    if (!compatible(entrada, familia, equipo)) return false;
     if (rubro && tipo !== rubro) return false;
     return palabras.every((p) => {
       if (p === filtro && campo !== "equipo") return para.includes(tipoEquipo);

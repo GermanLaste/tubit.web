@@ -60,8 +60,23 @@ try {
   await verColumnas(2);
   await filas.selectOption("3");
   await verColumnas(3);
+  await campo("Buscar en el catálogo").fill("escritorio");
+  await boton("PC de escritorio").press("Enter");
+  const cambiarEquipo = campo("Cambiar equipo");
+  await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Cambiar equipo");
+  assert.equal(await campo("Buscar en el catálogo").inputValue(), "");
+  assert.equal(await page.locator(".producto.equipo").count(), 0);
+  for (const nombre of ["Equipos", "Cambio de flex de pantalla", "Cambio de vibrador", "Cargador", "No carga la batería"])
+    assert.equal(await boton(nombre).count(), 0, nombre);
+  await boton("Favoritos").click();
+  assert.equal(await boton("Agregar RAM").count(), 1);
+  assert.equal(await boton("Cambio de batería").count(), 0);
+  await cambiarEquipo.selectOption("notebook");
+  await boton("Cambio de flex de pantalla").waitFor();
+  await cambiarEquipo.selectOption("");
+  assert.equal(await page.locator(".producto.equipo").count(), 16);
   await boton("Celular Android").click();
-  await familia.selectOption("celular");
+  assert.equal(await cambiarEquipo.inputValue(), "android");
   await rubro.selectOption({ label: "Energía y carga" });
   assert.equal(await boton("Servicios").getAttribute("aria-pressed"), "true");
   assert.equal(await boton("Cambio de fuente").count(), 0);

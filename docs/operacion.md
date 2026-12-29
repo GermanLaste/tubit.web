@@ -2,7 +2,7 @@
 
 [Volver al README](../README.md) · [Recepción](#abrí-la-web-y-probá-una-recepción) · [Acceso](#contraseña-personal-e-invitado) · [Recuperación](#recuperación-del-taller) · [Pruebas](#comprobaciones-reproducibles)
 
-Ejecutá los comandos desde la raíz del proyecto. Las instrucciones de alta son para instalaciones nuevas. En el taller publicado ya se aplicaron 011, 012, 013, 014, 016, 017 y el SQL del invitado. No los vuelvas a ejecutar. La 010 es opcional y la 015 sigue en la demo.
+Ejecutá los comandos desde la raíz del proyecto. Las instrucciones de alta son para instalaciones nuevas. En el taller publicado ya se aplicaron 001 a 009, 011 a 017 y el SQL del invitado. No los vuelvas a ejecutar. La 010 opcional está pendiente de corrección.
 
 ## TuBit en Netlify
 
@@ -71,6 +71,8 @@ Dejá la terminal abierta. Entrá a [la portada](http://127.0.0.1:4330/), [el pa
 
 - Hay 16 equipos, 60 servicios, 36 fallas y 30 accesorios. Filtrá por equipo y rubro o buscá «agregar RAM», «macbook disco», «iPhone pantalla» o «no prende». Las opciones de celulares son internas y no cambian los servicios ofrecidos en la web pública.
 - Con **Por fila** podés ajustar la cantidad de tarjetas hasta donde permita el ancho disponible. Tocá la estrella en una tarjeta para guardarla y la del buscador para ver tus favoritos. El navegador recuerda esas preferencias sin datos del cliente.
+- Elegí un equipo para ver sólo opciones compatibles, también al buscar y al abrir Favoritos. El selector permite cambiarlo o elegir **Quitar equipo**. Revisá los pedidos y accesorios anteriores porque se conservan. Las descripciones libres que no coinciden con una tarjeta permiten seguir filtrando a mano.
+- En pantallas de hasta 760 px, activá **Favoritos → Mostrar atajos en Todo** y volvé a **Todo**. Para ocultar la fila usá el mismo botón. La preferencia viene apagada en cada navegador.
 - Los servicios solicitados y las fallas se combinan en **Falla o pedido**. Siempre podés editarlo. El diagnóstico del técnico va por separado.
 - Al vincular a un cliente existente podés elegir entre sus últimas ocho descripciones distintas de equipos. Se usa el identificador del cliente. El folio ayuda a ubicarlas y la elección sólo completa el campo Equipo. Confirmá con el cliente que sea la misma PC.
 - En **Estado, archivos y contacto** combiná daños y carpetas, y elegí hoy, mañana o dentro de tres días según el calendario de Buenos Aires. La fecha no envía recordatorios ni mensajes. Elegir una falla no confirma que hayas probado el equipo.
@@ -183,9 +185,9 @@ Con Node 24 ejecutá `node --test tests/integridad.test.mjs tests/actualizar-pro
 
 **Navegación.** Atrás y Adelante recorren el panel dentro de la pestaña. Si hay cambios en Seguimiento, podés guardarlos al salir, descartarlos o quedarte en la ficha. El recorrido empieza de nuevo al recargar. En la primera pantalla del recorrido, Atrás puede salir del taller.
 
-**Estado del esquema.** La [017](../supabase/migrations/017_papelera_ordenes.sql) ya se aplicó en Supabase sin la 015. No la repitas. Verificá con una orden ficticia que el titular pueda restaurarla y que el invitado no vea la papelera.
+**Estado del esquema.** En producción se aplicó primero la [017](../supabase/migrations/017_papelera_ordenes.sql) y luego la [015](../supabase/migrations/015_borradores.sql) (`20261229002603`). No las repitas. Al actualizar, conservá cualquier texto sin guardar, recargá las pestañas y volvé a abrir los borradores.
 
-La [015](../supabase/migrations/015_borradores.sql) agrega revisión y fecha a los borradores. Producción usa 014, 016 y 017. La 015 sigue en la demo. Hasta actualizar panel y base juntos, editá cada borrador en un dispositivo a la vez. Para comprobar conflictos en la demo de 4331 con Node 24, ejecutá `node tests/borradores.mjs` y `node tests/estado-simultaneo.mjs` en serie. `node tests/atajos.mjs` compara veinte recepciones ficticias con y sin la fila opcional de favoritos.
+La 015 agrega revisión y fecha a los borradores. Si otra sesión guardó cambios, revisá tu texto antes de descartar tu edición. Para comprobar conflictos en la demo de 4331 con Node 24, ejecutá `node tests/borradores.mjs` y `node tests/estado-simultaneo.mjs` en serie. `node tests/atajos.mjs` compara veinte recepciones ficticias con y sin la fila opcional de favoritos.
 
 Para revisar fotos, [inventario_fotos.sql](../supabase/controles/inventario_fotos.sql) requiere visibilidad completa de los dos depósitos y de las referencias del taller. Devuelve cantidades de objetos, no de órdenes. Repetí el control al terminar cargas y retiros antes de investigar diferencias. No borra archivos. Prueba aislada con `node --test tests/inventario-fotos.test.mjs`.
 
@@ -194,6 +196,8 @@ Para revisar fotos, [inventario_fotos.sql](../supabase/controles/inventario_foto
 En una estación de administración separada, prepará la [exportación de base y fotos](exportar-taller.md) y el [cifrado, verificación y recuperación](respaldo-completo.md). Usá un destino fuera de la PC, guardá la clave por separado y nunca cargues credenciales administrativas en la web. La copia excluye Auth y la configuración. Para restaurar, recuperá antes las identidades con sus UUID. El ensayo local usa servicios simulados. No hay tarea completa programada.
 
 ## Respaldo de pendientes en Windows
+
+**Activación pendiente.** La 010 no está instalada en producción. En un ensayo local con la 017, una orden enviada a la papelera seguía en el respaldo de pendientes. Antes de activar la copia, corregí la consulta y verificá que al archivar y restaurar una orden ficticia salga y vuelva a entrar en la lista.
 
 **Si se cortó internet**, iniciá sesión en la PC con la misma cuenta de Windows que activó la copia y abrí **Consultar pendientes.cmd** en la carpeta del proyecto. No necesitás el sitio, Node ni Supabase. Revisá fecha, hora y cantidad. Escribí `#123` para buscar un folio exacto, parte del nombre, teléfono o equipo para filtrar, Enter para ver todo o Q para salir. Cerrá la ventana después de consultar. Si la copia más nueva está dañada, se intenta leer la anterior y se muestra una advertencia.
 

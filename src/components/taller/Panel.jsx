@@ -434,7 +434,6 @@ export default function Panel({ nombre, administrador, ficticio, reparto }) {
             {...{
               d,
               abrirDetalle,
-              ficticio,
               mostrar: mostrarDetalle,
               set: editar,
               guardar,
