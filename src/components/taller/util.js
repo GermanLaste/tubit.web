@@ -1,8 +1,17 @@
-const zona = "America/Argentina/Buenos_Aires";
-export const fecha = (valor, opts = { dateStyle: "short", timeStyle: "short" }) =>
-  new Date(valor).toLocaleString("es-AR", { timeZone: zona, ...opts });
-export const hoy = () => new Date().toLocaleDateString("sv-SE", { timeZone: zona });
-export const dia = (f) => fecha(f + "T12:00:00Z", { weekday: "long", day: "numeric", month: "long" });
+const timeZone = "America/Argentina/Buenos_Aires";
+const calendario = new Intl.DateTimeFormat("sv-SE", { timeZone });
+function formato(opciones) {
+  const formatoFecha = new Intl.DateTimeFormat("es-AR", { timeZone, ...opciones });
+  return (valor) => {
+    const fecha = new Date(valor);
+    return Number.isNaN(fecha.getTime()) ? fecha.toString() : formatoFecha.format(fecha);
+  };
+}
+export const fecha = formato({ dateStyle: "short", timeStyle: "short" });
+export const fechaCorta = formato({ dateStyle: "short" });
+const diaLargo = formato({ weekday: "long", day: "numeric", month: "long" });
+export const dia = (f) => diaLargo(f + "T12:00:00Z");
+export const hoy = () => calendario.format();
 export const estados = [
   "Recibido",
   "Diagnóstico",
@@ -14,9 +23,10 @@ export const estados = [
   "Entregado",
   "Cancelado",
 ];
-const normal = (s) => (s || "").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").trim();
-export const coincide = (x, q) =>
-  normal(x).includes(normal(q)) ||
-  (/^[+\d ()-]+$/.test(q) &&
-    q.replace(/\D/g, "").length > 2 &&
-    String(x).replace(/\D/g, "").includes(q.replace(/\D/g, "")));
+export const normalizar = (s) => (s || "").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").trim();
+export function coincideNumero(x, q) {
+  if (!/^[+\d ()-]+$/.test(q)) return false;
+  const cifras = q.replace(/\D/g, "");
+  return cifras.length > 2 && String(x).replace(/\D/g, "").includes(cifras);
+}
+export const coincide = (x, q) => normalizar(x).includes(normalizar(q)) || coincideNumero(x, q);

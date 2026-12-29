@@ -23,7 +23,7 @@
     "test": "node --test \"tests/*.test.*\"",
     "qa:produccion": "node scripts/qa-produccion.mjs",
     "qa:publica": "node scripts/qa-produccion.mjs --publica",
-    "qa:local": "npm test && node tests/evaluar-ia.mjs && node tests/portada.mjs && node tests/mostrador.mjs && node tests/catalogo.mjs && node tests/desde-whatsapp.mjs && node tests/equipo.mjs && node tests/informe.mjs && node tests/recepcion.mjs && node tests/recepcion-directa.mjs && node tests/seguimiento.mjs && node tests/rendimiento.mjs && node tests/fotos.mjs && node tests/integridad.mjs && node tests/version-fotos.mjs && node tests/restaurar.mjs",
+    "qa:local": "npm test && node tests/evaluar-ia.mjs && node tests/portada.mjs && node tests/mostrador.mjs && node tests/catalogo.mjs && node tests/desde-whatsapp.mjs && node tests/equipo.mjs && node tests/informe.mjs && node tests/recepcion.mjs && node tests/recepcion-directa.mjs && node tests/telefonos.mjs && node tests/borradores.mjs && node tests/seguimiento.mjs && node tests/estado-simultaneo.mjs && node tests/rendimiento.mjs && node tests/fotos.mjs && node tests/integridad.mjs && node tests/navegacion.mjs && node tests/papelera-ordenes.mjs && node tests/version-fotos.mjs && node tests/restaurar.mjs",
     "build": "astro build",
     "build:netlify": "node scripts/netlify.mjs",
     "vincular": "node scripts/vincular.mjs",
@@ -36,18 +36,13 @@
     "@astrojs/node": "11.2.2",
     "@astrojs/react": "7.1.11",
     "@supabase/supabase-js": "2.95.3",
-    "@tailwindcss/vite": "4.3.5",
     "@types/react": "^19.2.10",
     "@types/react-dom": "^19.2.3",
     "astro": "7.5.3",
-    "clsx": "^2.1.1",
-    "framer-motion": "^12.29.2",
     "lucide-react": "^0.563.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
-    "sharp": "0.35.6",
-    "tailwind-merge": "^3.4.0",
-    "tailwindcss": "4.3.5"
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",

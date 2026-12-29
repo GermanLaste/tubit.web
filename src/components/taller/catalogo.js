@@ -1,4 +1,4 @@
-import { coincide } from "./util.js";
+import { coincideNumero, normalizar } from "./util.js";
 
 // Categoría, nombre, ID de tarjeta, sinónimos, equipos compatibles y rubro de servicio.
 // Los atajos más usados quedan arriba en Todo. Los IDs no cambian al reordenar.
@@ -168,32 +168,45 @@ const nombres = {
   celular: "celular celulares celu smartphone telefono iphone samsung motorola xiaomi",
   tablet: "tablet tablets tableta ipad",
 };
-function equipos(familia = "todos") {
-  return compatibles[familia] ?? [familia];
+const familiaPorNombre = new Map();
+for (const [familia, alias] of Object.entries(nombres)) {
+  for (const nombre of alias.split(" ")) familiaPorNombre.set(nombre, familia);
 }
+// Preparar sólo los datos fijos del catálogo una vez, sin guardar las consultas.
+const indice = opciones.map((opcion) => {
+  const [, texto, , alias, grupo = "todos"] = opcion;
+  const terminos = texto + " " + alias;
+  return {
+    opcion,
+    para: compatibles[grupo] ?? [grupo],
+    texto: normalizar(terminos),
+    palabras: terminos.toLowerCase().split(/\s+/),
+  };
+});
 export function rubrosPara(familia) {
-  const visibles = opciones.filter(([, , , , grupo, rubro]) =>
-    rubro && (!familia || equipos(grupo).includes(familia)));
-  return [...new Set(visibles.map((o) => o[5]))];
+  const rubros = new Set();
+  for (const { opcion, para } of indice) {
+    if (opcion[5] && (!familia || para.includes(familia))) rubros.add(opcion[5]);
+  }
+  return [...rubros];
 }
 export function buscarOpciones(categoria, q, favoritos, familia = "", rubro = "") {
-  const palabras = q.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").trim().split(/\s+/);
-  const filtro = palabras.length > 1 && palabras.find((p) =>
-    Object.values(nombres).some((v) => v.split(" ").includes(p)));
-  const tipoEquipo = filtro && Object.keys(nombres).find((k) => nombres[k].split(" ").includes(filtro));
-  return opciones.filter(([campo, texto, id, alias, grupo, tipo]) => {
+  const consulta = normalizar(q);
+  const palabras = consulta ? consulta.split(/\s+/) : [];
+  const filtro = palabras.length > 1 && palabras.find((p) => familiaPorNombre.has(p));
+  const tipoEquipo = familiaPorNombre.get(filtro);
+  return indice.filter(({ opcion, para, texto, palabras: exactas }) => {
+    const [campo, , id, , , tipo] = opcion;
     if (categoria === "favoritos" ? !favoritos.includes(id) : categoria !== "todo" && categoria !== campo)
       return false;
-    const para = equipos(grupo);
     if (familia && !para.includes(familia)) return false;
     if (rubro && tipo !== rubro) return false;
-    const terminos = texto + " " + alias;
     return palabras.every((p) => {
       if (p === filtro && campo !== "equipo") return para.includes(tipoEquipo);
-      if (["ram","no","sin","pc"].includes(p)) return terminos.toLowerCase().split(/\s+/).includes(p);
-      return coincide(terminos, p);
+      if (["ram", "no", "sin", "pc"].includes(p)) return exactas.includes(p);
+      return texto.includes(p) || coincideNumero(texto, p);
     });
-  });
+  }).map(({ opcion }) => opcion);
 }
 export function alternar(valor, opcion) {
   if (opcion === "Ninguno") return valor === opcion ? "" : opcion;

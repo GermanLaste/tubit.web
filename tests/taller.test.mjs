@@ -282,9 +282,10 @@ test("Recepción, permisos y transacciones reales en PostgreSQL", async (t) => {
     costo: "0",
   };
   await llamada(db, "borrador", { intento: p.intento });
-  await assert.rejects(llamada(db, "recibir", { ...p, falla: " " }));
+  const edicion = { ...p, revisionBorrador: (await llamada(db, "hoy")).borradores[0].revisionBorrador };
+  await assert.rejects(llamada(db, "recibir", { ...edicion, falla: " " }));
   assert.equal((await llamada(db, "hoy")).clientes.length, 0);
-  const [a, b] = await Promise.all([llamada(db, "recibir", p), llamada(db, "recibir", p)]);
+  const [a, b] = await Promise.all([llamada(db, "recibir", edicion), llamada(db, "recibir", edicion)]);
   assert.equal(a.id, b.id);
   const hoy = await llamada(db, "hoy");
   assert.equal(hoy.ordenes.length, 1);

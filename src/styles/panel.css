@@ -660,7 +660,10 @@ article,
 }
 .tituloOrden .botonChat {
   order: 1;
+  flex: none;
+  min-width: max-content;
   margin-left: auto;
+  white-space: nowrap;
 }
 .panel .botonChat {
   padding: 6px 10px;

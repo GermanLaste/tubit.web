@@ -75,13 +75,16 @@ test("Borrar un borrador exige la versión mostrada y no afecta a otro con igual
   const api = await ensayo(t);
   const original = ingreso(), otro = ingreso();
   const { intento } = original;
-  const cambiado = { ...original, accesorios: "Cable" };
-  for (const datos of [original, otro, cambiado]) await api("borrador", datos);
-  await assert.rejects(api("eliminarBorrador", { intento, original }), { code: "PT409" });
   const inicio = () => api("hoy", { seccion: "inicio" });
+  for (const datos of [original, otro]) await api("borrador", datos);
+  const previos = (await inicio()).borradores;
+  const anterior = previos.find(b => b.intento === intento);
+  await api("borrador", { ...anterior, accesorios: "Cable" });
+  await assert.rejects(api("eliminarBorrador", { intento, original: anterior }), { code: "PT409" });
+  const cambiado = (await inicio()).borradores.find(b => b.intento === intento);
   assert.equal((await inicio()).borradores.length, 2);
   await api("eliminarBorrador", { intento, original: cambiado });
-  assert.deepEqual((await inicio()).borradores, [otro]);
+  assert.deepEqual((await inicio()).borradores, previos.filter(b => b.intento === otro.intento));
   assert.deepEqual((await inicio()).ordenes, []);
 });
 

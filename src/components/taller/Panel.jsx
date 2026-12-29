@@ -1,69 +1,18 @@
-import { Telefono } from "./Telefono.jsx";
-import "./papeleraOrdenes.css";
-import { useState, useRef, useEffect } from "react";
-import {
-  LayoutGrid,
-  ClipboardList,
-  Users,
-  UserRound,
-  LogOut,
-  ArrowLeft,
-  Printer,
-  Search,
-  Plus,
-  ChevronRight,
-  FilePenLine,
-  Save,
-  Clock,
-  Camera,
-  SlidersHorizontal,
-  FileText,
-  Wrench,
-  RefreshCw,
-  Trash2,
-  RotateCcw,
-} from "lucide-react";
-import { fecha, hoy, dia, estados, coincide } from "./util.js";
-import useListado from "./useListado.js";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ClipboardList, LayoutGrid, LogOut, UserRound, Users, Wrench } from "lucide-react";
+import { fecha } from "./util.js";
+import { activa } from "./filtrarOrdenes.js";
+import { pedir } from "./pedir.js";
 import useRecorrido from "./useRecorrido.js";
-import Clientes, { MasResultados } from "./Clientes.jsx";
-import Mostrador from "./Mostrador.jsx";
-import Fotos from "./Fotos.jsx";
+import Clientes from "./Clientes.jsx";
 import Constancia from "./Constancia.jsx";
+import Equipo from "./Equipo.jsx";
+import Ficha from "./Ficha.jsx";
 import Informe from "./Informe.jsx";
-import Equipo, { Asignacion } from "./Equipo.jsx";
-
-export async function pedir(accion, datos) {
-  const r = await fetch("/api/taller", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ accion, datos }),
-  });
-  if (!r.ok) {
-    const mensajes = {
-      401: "Sesión vencida. Ingresá en otra pestaña y reintentá acá.",
-      403: "Ya no tenés acceso a esta acción. Actualizá la página para ver tus órdenes.",
-      409:
-        {
-          eliminarBorrador: "El borrador cambió. Actualizá las órdenes antes de eliminarlo.",
-          archivarOrden: "La orden cambió en otra pestaña. Actualizá las órdenes.",
-          restaurarOrden: "La orden cambió en otra pestaña. Actualizá las órdenes.",
-          altaTecnico: "Ese nombre o cuenta ya está registrado. Revisá el equipo antes de agregarlo.",
-          asignar: "La asignación cambió. Volvé a abrir la orden para ver quién la tiene a cargo.",
-          estado: "La ficha cambió. Tus cambios siguen en el formulario. Compará las dos versiones en Seguimiento.",
-        }[accion] ||
-        "El informe cambió en otra pestaña. Copiá tus cambios y volvé a abrirlo para revisar la última versión.",
-      422: accion === "archivarOrden" ? "Retirá la publicación en Fotos y trabajo antes de eliminar la orden." : "Revisá los datos antes de guardar.",
-    };
-    const error = Error(mensajes[r.status]);
-    error.status = r.status;
-    throw error;
-  }
-  return r.json();
-}
+import Mostrador from "./Mostrador.jsx";
+import Ordenes from "./Ordenes.jsx";
 
 const vacia = () => ({ intento: crypto.randomUUID() });
-const activa = (o) => !["Entregado", "Cancelado"].includes(o.estado);
 const nav = [
   ["recibir", "Mostrador", LayoutGrid],
   ["hoy", "Órdenes", ClipboardList],
@@ -165,6 +114,13 @@ export default function Panel({ nombre, administrador, ficticio, reparto }) {
     try {
       await fn();
     } catch (e) {
+      if (e.conflictoBorrador) {
+        avisar({
+          texto: "Este borrador cambió, se eliminó o ya se confirmó. No se guardaron tus cambios. Copiá lo que quieras conservar antes de descartarlos.",
+          conflictoBorrador: true,
+        });
+        return;
+      }
       avisar({
         texto:
           e.status && e.message
@@ -362,7 +318,7 @@ export default function Panel({ nombre, administrador, ficticio, reparto }) {
   useEffect(() => {
     if (error) document.querySelector("[role=alert]")?.focus();
   }, [error]);
-  const actuales = lista?.ordenes.filter(activa).length;
+  const actuales = useMemo(() => lista?.ordenes.filter(activa).length, [lista]);
   return (
     <div className="panel">
       <header>
@@ -444,6 +400,15 @@ export default function Panel({ nombre, administrador, ficticio, reparto }) {
               </a>
             )}
             {error.fn && <button onClick={() => tarea(error.fn)}>Reintentar</button>}
+            {error.conflictoBorrador && <button disabled={ocupado} onClick={() => {
+              if (!confirm("¿Descartás solo tu edición y volvés a las órdenes actualizadas?")) return;
+              tarea(async () => {
+                await actualizar();
+                comparar(null);
+                editar(vacia());
+                ir("hoy");
+              });
+            }}>Descartar mi edición</button>}
           </div>
         )}
         {guardada && vista === "recibir" && <section className="bloque revisionIngreso">
@@ -469,6 +434,7 @@ export default function Panel({ nombre, administrador, ficticio, reparto }) {
             {...{
               d,
               abrirDetalle,
+              ficticio,
               mostrar: mostrarDetalle,
               set: editar,
               guardar,
@@ -478,7 +444,7 @@ export default function Panel({ nombre, administrador, ficticio, reparto }) {
               limpiar: () => { comparar(null); avisar(null); editar(vacia()); detalleDirecto(false); },
               numeroBorradores: lista.borradores.length,
               verBorradores: () => ir("hoy"),
-              esBorrador: lista.borradores.some((b) => b.intento === d.intento),
+              esBorrador: !!borrador,
             }}
           />
           </div>
@@ -593,418 +559,5 @@ export default function Panel({ nombre, administrador, ficticio, reparto }) {
         )}
       </main>
     </div>
-  );
-}
-
-function Ordenes({
-  lista,
-  q,
-  buscar,
-  filtro,
-  filtrar,
-  recibir,
-  ficha,
-  id,
-  administrador,
-  responsable,
-  filtrarTecnico,
-  eliminar,
-  gestionar,
-  refrescar,
-  ocupado,
-}) {
-  const hoyLocal = hoy();
-  const filtros = {
-    Activas: activa,
-    Contactar: (o) => activa(o) && o.contacto && o.contacto <= hoyLocal,
-    Listas: (o) => o.estado === "Listo",
-    Cerradas: (o) => !activa(o),
-  };
-  const tecnicos = new Map(lista.tecnicos.map((t) => [t.id, t.nombre]));
-  const asignadas = lista.ordenes.filter((o) => !responsable || (o.tecnico ?? "sin") === responsable);
-  const cerradas = lista.cerradas && (responsable ? lista.cerradas[responsable] ?? 0 :
-    Object.values(lista.cerradas).reduce((total,n) => total + n, 0));
-  const historial = cerradas && (q.trim() || filtro === "Cerradas");
-  const papelera = administrador && filtro === "Papelera";
-  const pagina = useListado(pedir, papelera ? "papeleraOrdenes" : historial ? "cerradas" : null, q.trim(), responsable, lista);
-  const termino = q.trim();
-  const porFolio = /^#\d+$/.test(termino);
-  const locales = papelera ? [] : asignadas.filter((o) => {
-    if (!termino) return filtros[filtro](o);
-    if (porFolio) return "#" + o.folio === termino;
-    return [o.cliente, o.telefono, "#" + o.folio, o.equipo].some((s) => coincide(s, termino));
-  });
-  const activas = new Set(locales.map(o=>o.id));
-  const visibles = locales.concat(pagina.filas.filter(o => !activas.has(o.id)));
-  return (
-    <section className="ordenes">
-      <div className="encabezado">
-        <h1 tabIndex={-1}>Órdenes</h1>
-        <div className="atajos">
-          {administrador ? (
-            <button className="principal" onClick={() => recibir()}>
-              <Plus size={18} />
-              Recibir equipo
-            </button>
-          ) : (
-            <span className="estado">A tu cargo</span>
-          )}
-          {!id && (
-            <button
-              className="actualizarOrdenes"
-              title="Actualizar órdenes"
-              aria-label="Actualizar órdenes"
-              aria-disabled={ocupado}
-              onClick={refrescar}
-            >
-              <RefreshCw size={17} />
-            </button>
-          )}
-        </div>
-      </div>
-      <div className="buscarOrden">
-        <label className="buscar">
-          <Search size={18} />
-          <input
-            type="search"
-            aria-label={papelera ? "Buscar por cliente, orden o equipo" : "Buscar por cliente, teléfono, orden o equipo"}
-            maxLength={280}
-            placeholder={papelera ? "Cliente, orden o equipo" : "Cliente, teléfono, orden o equipo"}
-            value={q}
-            onChange={(e) => buscar(e.target.value)}
-          />
-        </label>
-        {administrador && (
-          <select
-            aria-label="Filtrar por técnico"
-            value={responsable}
-            onChange={(e) => filtrarTecnico(e.target.value)}
-          >
-            <option value="">Todos los técnicos</option>
-            <option value="sin">Sin asignar</option>
-            {lista.tecnicos.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.nombre}
-                {!t.habilitado && " · Pausado"}
-              </option>
-            ))}
-          </select>
-        )}
-        {administrador && !id && (
-          <button className="papeleraOrdenes" aria-pressed={papelera}
-            onClick={() => filtrar(papelera ? "Activas" : "Papelera")}>
-            <Trash2 size={16} /> Papelera
-          </button>
-        )}
-      </div>
-      <div className="filtros">
-        {Object.keys(filtros).map((k) => (
-          <button
-            key={k}
-            aria-pressed={!q && filtro === k}
-            onClick={() => {
-              buscar("");
-              filtrar(k);
-            }}
-          >
-            {k} <span aria-hidden="true">{k === "Cerradas" && lista.cerradas ? cerradas : asignadas.filter(filtros[k]).length}</span>
-          </button>
-        ))}
-      </div>
-      {administrador && !responsable && !!lista.borradores.length && !q && filtro === "Activas" && (
-        <div className="borradores">
-          <h2>Borradores</h2>
-          <div className="atajos">
-            {lista.borradores.map((b) => (
-              <div key={b.intento} className="atajos">
-              <button onClick={() => recibir(b)}>
-                <FilePenLine size={16} />
-                {b.cliente || b.equipo || "Recepción sin nombre"}
-              </button>
-              <button disabled={ocupado} aria-label={"Eliminar borrador de " + (b.cliente || b.equipo || "recepción sin nombre")} onClick={() => eliminar(b)}>Eliminar</button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-      {papelera ? (
-        <PapeleraOrdenes {...{ pagina, gestionar, ocupado }} filtrada={!!(termino || responsable)} />
-      ) : <div className="listado">
-        {!visibles.length ? !pagina.pendiente && !pagina.error && (
-          <div className="vacio" role="status">
-            <ClipboardList size={30} />
-            <h2>{q ? "Sin coincidencias" : "Todo al día"}</h2>
-            <p>{q ? "Probá con el folio o parte del nombre." : "No hay órdenes para este filtro."}</p>
-          </div>
-        ) : (
-          <>
-            <div className="titulos" aria-hidden="true">
-              <span>Orden</span>
-              <span>Cliente</span>
-              <span>Equipo</span>
-              <span>Estado</span>
-              <span>Contacto</span>
-              <span>A cargo de</span>
-            </div>
-            {visibles.map((o) => (
-              <button
-                className="renglon"
-                id={"orden-" + o.id}
-                aria-current={id === o.id ? "true" : undefined}
-                key={o.id}
-                onClick={() => ficha(o.id)}
-              >
-                <span className="folio">#{o.folio}</span>
-                <span className="persona">{o.cliente}</span>
-                <span className="equipoNombre">{o.equipo}</span>
-                <span className="estado" data-estado={o.estado}>
-                  {o.estado}
-                </span>
-                <span className={o.contacto && o.contacto < hoyLocal && activa(o) ? "vencido" : ""}>
-                  {o.contacto === hoyLocal ? "Hoy" : o.contacto ? dia(o.contacto) : "Sin fecha"}
-                </span>
-                <span className="responsable">
-                  <UserRound size={14} />
-                  {o.tecnico ? tecnicos.get(o.tecnico) || "Técnico" : "Sin asignar"}
-                </span>
-                <ChevronRight size={16} />
-              </button>
-            ))}
-          </>
-        )}
-      </div>}
-      <MasResultados pagina={pagina} nombre={papelera ? "órdenes eliminadas" : "órdenes cerradas"} />
-    </section>
-  );
-}
-function PapeleraOrdenes({ pagina, gestionar, ocupado, filtrada }) {
-  const [aviso, avisar] = useState("");
-  const titulo = useRef(null);
-  function restaurar(o) {
-    avisar("");
-    gestionar("restaurarOrden", { id: o.id }, () => {
-      avisar(`Orden #${o.folio} restaurada. Volvió a ${activa(o) ? "Activas" : "Cerradas"}.`);
-      titulo.current?.focus();
-    });
-  }
-  return (
-    <>
-      <h2 className="tituloPapelera" tabIndex={-1} ref={titulo}>Papelera de órdenes</h2>
-      <p role="status" className="avisoDirectorio">{aviso}</p>
-      {!pagina.filas.length && !pagina.pendiente && !pagina.error &&
-        <p role="status">{filtrada ? "No hay órdenes eliminadas para esta búsqueda." : "La papelera está vacía."}</p>}
-      <div className="directorio">
-        {pagina.filas.map(o => (
-          <article key={o.id}>
-            <div className="tituloCliente">
-              <h3>Orden #{o.folio}</h3>
-              <span className="estado" data-estado={o.estado}>{o.estado}</span>
-            </div>
-            <p className="ultimoEquipo"><strong>{o.cliente}</strong> · {o.equipo}</p>
-            <p>Eliminada el {fecha(o.eliminada)}</p>
-            <div className="atajos">
-              <button disabled={ocupado} aria-label={"Restaurar orden #" + o.folio} onClick={() => restaurar(o)}>
-                <RotateCcw size={16} /> Restaurar
-              </button>
-            </div>
-          </article>
-        ))}
-      </div>
-    </>
-  );
-}
-function Ficha({
-  orden,
-  fotosPendientes,
-  seguimiento,
-  ultima,
-  exito,
-  editarSeguimiento,
-  guardar,
-  ocupado,
-  atras,
-  imprimir,
-  informe,
-  administrador,
-  ficticio,
-  reparto,
-  gestionar,
-  tecnicos,
-}) {
-  const d = orden.constancia;
-  const intento = useRef(null);
-  const [revision, usarRevision] = useState(orden.revisionEstado);
-  const [sucio, marcar] = useState(false);
-  const [estado, cambiar] = useState(orden.estado),
-    [tab, elegir] = useState("Seguimiento");
-  function eliminarOrden() {
-    if (seguimiento.current || fotosPendientes.current) {
-      alert("Guardá los cambios pendientes de la ficha antes de eliminar la orden.");
-      return;
-    }
-    if (!confirm(`¿Mover la orden #${d.folio} a la papelera? Podés restaurarla desde Órdenes → Papelera con el mismo folio y su historial.`)) return;
-    gestionar("archivarOrden", { id: orden.id }, () => {});
-  }
-  return (
-    <section className="ficha">
-      <h1 className="oculto">Ficha de reparación</h1>
-      <div className="encabezado">
-        <button className="volver" aria-label="Volver a órdenes" onClick={atras}>
-          <ArrowLeft size={18} />
-        </button>
-        <h2 tabIndex={-1}>Orden #{d.folio}</h2>
-        <button onClick={imprimir}>
-          <Printer size={17} />
-          Reimprimir
-        </button>
-      </div>
-      <div className="bloque">
-        <div className="clienteFicha">
-          <h3>{d.cliente}</h3>
-          <span className="estado" data-estado={orden.estado}>
-            {orden.estado}
-          </span>
-        </div>
-        <div className="resumenOrden">
-          <p>{d.equipo} · {fecha(orden.versionesIngreso?.at(-1)?.fecha ?? d.fecha)}</p>
-          {administrador && (
-            <button className="eliminarOrden" disabled={ocupado} onClick={eliminarOrden}>
-              <Trash2 size={16} /> Eliminar orden
-            </button>
-          )}
-        </div>
-        {reparto && administrador && <Asignacion {...{ orden, tecnicos, ocupado, gestionar }} />}
-        <div className="filtros" role="group" aria-label="Secciones de la orden">
-          {[
-            ["Seguimiento", SlidersHorizontal],
-            ["Informe", FileText],
-            ...(administrador || ficticio ? [["Fotos y trabajo", Camera]] : []),
-            ["Historial", Clock],
-          ].map(([t, I]) => (
-            <button
-              key={t}
-              aria-pressed={t === "Informe" ? undefined : tab === t}
-              onClick={t === "Informe" ? informe : () => elegir(t)}
-            >
-              <I size={16} />
-              {t}
-            </button>
-          ))}
-        </div>
-        <div hidden={tab !== "Seguimiento"}>
-          <dl className="datosFicha">
-            <div>
-              <dt>Falla o pedido</dt>
-              <dd>{d.falla}</dd>
-            </div>
-            <div>
-              <dt>Teléfono</dt>
-              <dd><Telefono numero={orden.telefono} permitir={administrador} vacio="Sin confirmar" /></dd>
-            </div>
-            <div>
-              <dt>Revisión</dt>
-              <dd>{d.costo == null ? "A acordar" : "ARS " + d.costo.toLocaleString("es-AR")}</dd>
-            </div>
-          </dl>
-          <details className="extras">
-            <summary>Detalles de ingreso</summary>
-            <dl className="datosFicha">
-              {[
-                ["Accesorios", d.accesorios],
-                ["Daños", d.danos],
-                ["Enciende", d.enciende],
-                ["Archivos a preservar", orden.preservar],
-              ].map(([k, v]) => (
-                <div key={k}>
-                  <dt>{k}</dt>
-                  <dd>{v || "Sin confirmar"}</dd>
-                </div>
-              ))}
-            </dl>
-          </details>
-          {exito && <p role="status" className="guardadoFicha" tabIndex={-1}>Cambios guardados</p>}
-          {ultima && <div className="bloque">
-            <h3>Última versión guardada</h3>
-            <p>{ultima.estado} · {ultima.contacto || "Sin fecha"}</p>
-            <p style={{whiteSpace:"pre-wrap"}}>{ultima.diagnostico || "Sin diagnóstico"}</p>
-            <p>Abajo quedan tus cambios. Compará y revisá los campos antes de guardar.</p>
-            <button onClick={() => {
-              if (confirm("¿Usar la última revisión como base y conservar tu edición para revisarla?")) {
-                intento.current = null;
-                usarRevision(ultima.revisionEstado);
-              }
-            }}>Comparé las versiones</button>
-          </div>}
-          <form id="seguimientoOrden" onChange={() => {
-            seguimiento.current = true;
-            editarSeguimiento();
-            marcar(true);
-          }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              const datos = { id: orden.id, ...Object.fromEntries(new FormData(e.target)) };
-              if (orden.revisionEstado !== undefined) {
-                datos.revisionEstado = revision;
-                const contenido = JSON.stringify(datos);
-                if (intento.current?.contenido !== contenido)
-                  intento.current = { contenido, id: crypto.randomUUID() };
-                datos.intento = intento.current.id;
-              }
-              guardar(datos);
-            }}
-          >
-            <fieldset disabled={ocupado} className="camposFicha">
-            <div className="pareja">
-              <label>
-                Estado
-                <select name="estado" value={estado} onChange={(e) => cambiar(e.target.value)}>
-                  {estados.map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Próximo contacto
-                <input type="date" name="contacto" defaultValue={orden.contacto || ""} />
-              </label>
-            </div>
-            {estado === "Cancelado" && (
-              <label>
-                Motivo de cancelación
-                <input name="motivo" required maxLength="500" pattern=".*\S.*" />
-              </label>
-            )}
-            <label>
-              Diagnóstico privado
-              <textarea
-                name="diagnostico"
-                rows="2"
-                defaultValue={orden.diagnostico || ""}
-                maxLength="3000"
-              />
-            </label>
-            {sucio && <p role="status">Sin guardar</p>}
-            <p>Recibir el equipo no autoriza la reparación.</p>
-            <button className="principal" disabled={ocupado}>
-              <Save size={17} />
-              Guardar cambios
-            </button>
-            </fieldset>
-          </form>
-        </div>
-        <div hidden={tab !== "Historial"}>
-          {orden.eventos.map((v, i) => (
-            <p className="evento" key={i}>
-              <b>{v.estado}</b> {v.motivo}
-              <br />
-              {fecha(v.fecha)} · {v.responsable}
-            </p>
-          ))}
-        </div>
-        {(administrador || ficticio) && <div inert={ocupado} hidden={tab !== "Fotos y trabajo"}>
-          <Fotos orden={orden.id} administrador={administrador} pendiente={fotosPendientes} />
-        </div>}
-      </div>
-    </section>
   );
 }

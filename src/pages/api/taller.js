@@ -161,6 +161,14 @@ export async function ALL(ctx) {
         return responder(null, 422);
       p.revisionEstado = datos.revisionEstado;
     }
+    if (accion === "recibir" || accion === "borrador") {
+      if (!esClave(p.intento)) return responder(null, 422);
+      if (datos.revisionBorrador !== undefined) {
+        if (!Number.isSafeInteger(datos.revisionBorrador) || datos.revisionBorrador < 1 ||
+            datos.revisionBorrador > 2147483647) return responder(null, 422);
+        p.revisionBorrador = datos.revisionBorrador;
+      }
+    }
     if (accion === "corregirIngreso") {
       if (!Number.isSafeInteger(datos.versionIngreso) || datos.versionIngreso < 1) return responder(null, 422);
       p.versionIngreso = datos.versionIngreso;

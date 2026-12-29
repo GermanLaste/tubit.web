@@ -23,6 +23,7 @@ const prueba = (method, segundos=0) => "prueba." + Buffer.from(JSON.stringify({
 })).toString("base64url") + ".ficticia";
 const enlaceNuevo = prueba("otp"), enlaceViejo = prueba("magiclink", 700), porClave = prueba("password");
 let password = "Inicial de prueba 001", cambios = 0, intentos = 0;
+let controlDisponible = true;
 const nueva = "Nueva de prueba 002";
 const usuario = () => ({
   id: uid, email: mailCuenta(), email_confirmed_at: "2026-01-01T00:00:00Z",
@@ -47,6 +48,7 @@ globalThis.fetch = async (input, init) => {
   const permitido = ["segundo",enlaceNuevo,enlaceViejo,porClave].includes(token);
   const params = new URL(req.url).searchParams;
   if (pathname === "/rest/v1/rpc/reservar_ingreso") {
+    if (!controlDisponible) return Response.json({ message: "Servicio no disponible" }, { status: 503 });
     const { cuenta_ } = await req.json();
     const r = await ejecutar(control, tx => tx.query("select public.reservar_ingreso($1) r", [cuenta_]), null);
     return Response.json(r.rows[0].r);
@@ -281,11 +283,22 @@ for(const accion of ["altaTecnico","asignar","habilitarTecnico","recibir","equip
 assert.equal((await pedir("/api/taller",{accion:"hoy",datos:{seccion:"clientes"}},paseInvitado)).status,403);
 assert.equal((await pedir("/api/trabajos",{accion:"ver"},paseInvitado)).status,403);
 assert.equal((await pedir("/api/trabajos",undefined,paseInvitado)).status,403);
+// La sesión sigue en el navegador cuando el taller revoca al técnico.
+autorizado=false;
+assert.equal((await pedir("/api/taller",{accion:"hoy",datos:{seccion:"inicio"}},paseInvitado)).status,401);
+assert.equal((await pedir("/admin",undefined,paseInvitado)).status,303);
+autorizado=true;
 delete process.env.TALLER_INVITADO;
 assert.equal((await pedir("/admin",undefined,paseInvitado)).status,303);
 uid=titular;
 rolAdmin=true;
 const previo = intentos;
+controlDisponible=false;
+const sinControl = await entrar(nueva);
+assert.equal(sinControl.status,503);
+assert.equal(sinControl.headers.get("set-cookie"),null);
+assert.equal(intentos,previo);
+controlDisponible=true;
 const fallosClave = await Promise.all(Array.from({length: 6}, () => entrar("inválida")));
 assert.deepEqual(fallosClave.map(r => r.status).sort(), [401,401,429,429,429,429]);
 assert.equal(intentos - previo, 3);
@@ -429,6 +442,10 @@ if (process.argv.includes("--navegador")) {
       await page.getByText('Mostrador',{exact:true}).first().waitFor({timeout:10000});
       await page.getByRole('button',{name:'Desde WhatsApp',exact:true}).waitFor({timeout:10000});
       assert.equal(await page.locator('.producto').count(),142);
+      if (w === 390) {
+        await page.getByRole("button", { name: "Favoritos", exact: true }).click();
+        assert.equal(await page.locator(".activarAtajos").count(), 0);
+      }
       const cookies=await ctx.cookies();
       assert.ok(cookies.some(c=>c.name==='__Host-taller'&&c.secure&&c.httpOnly&&c.sameSite==='Strict'));
       assert.ok(cookies.every(c=>c.name!=='__Host-taller-enlace'));

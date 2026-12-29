@@ -161,6 +161,20 @@ test("Copia restaurada · 009 + 013 con invitado → 011, 012 y 014 → 016 sin 
   const nueva = await titular("recibir", borrador);
   assert.equal((await titular("ficha", nueva)).constancia.folio, anterior.constancia.folio + 1);
 
+  await t.test("017 sin 015 protege el archivo del titular y conserva el historial anterior", async () => {
+    await migrar(db, [17]);
+    const papelera = { seccion: "papeleraOrdenes" };
+    await denegar(operador("archivarOrden", asignada));
+    await titular("archivarOrden", asignada);
+    await denegar(operador("ficha", asignada));
+    await denegar(operador("hoy", papelera));
+    await denegar(operador("restaurarOrden", asignada));
+    assert.deepEqual((await titular("hoy", papelera)).filas.map(o => o.id), [asignada.id]);
+    await titular("restaurarOrden", asignada);
+    assert.deepEqual(await operador("ficha", asignada), final);
+    assert.deepEqual((await titular("ficha", cerrada)).constancia, comprobante);
+  });
+
   // La publicación de seguridad puede excluir la 015. La demo sí la incluye.
   const incluye015 = (await readdir("supabase/migrations")).some(n => n.startsWith("015_"));
   await t.test("015 posterior conserva folios, borradores y reservas de acceso", { skip: !incluye015 }, async () => {

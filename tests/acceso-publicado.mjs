@@ -45,8 +45,24 @@ try {
       if (clave) {
         assert.equal(await page.locator('[name="password"]').getAttribute("autocomplete"),"current-password");
         assert.equal(await page.locator('[name="email"]').getAttribute("autocomplete"),"username");
+        // Verifica la interfaz servida por Netlify sin gastar intentos ni enviar un correo.
+        if (process.argv.includes("--pausa")) {
+          let simulados = 0;
+          await page.route(base + "/api/taller", async route => {
+            simulados++;
+            await route.fulfill({ status: 429, headers: { "Retry-After": "900" }, body: "null" });
+          });
+          await page.locator('[name="email"]').fill("prueba@example.invalid");
+          await page.locator('[name="password"]').fill("ficticia");
+          await page.keyboard.press("Enter");
+          await page.getByRole("alert").filter({ hasText: /3 intentos.*15 minutos/ }).waitFor({timeout:5000});
+          assert.equal(simulados, 1);
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+          console.log(width + " px · aviso publicado con respuesta 429 simulada en el navegador OK");
+        }
         await page.getByRole("button",{name:"Crear o recuperar contraseña"}).click();
         assert.ok(await page.locator('[name="password"]').isDisabled());
+        assert.equal(await page.locator('[name="password"]').inputValue(),"");
         assert.ok(await page.getByRole("button",{name:"Recibir enlace por mail"}).isVisible());
         await page.goto("/admin/confirmar#type=invite&access_token=prueba_ficticia");
         await page.getByRole("heading",{name:"Invitación al taller"}).waitFor({timeout:5000});

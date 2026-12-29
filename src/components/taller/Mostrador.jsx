@@ -31,6 +31,7 @@ import Hardware, { Materiales } from "./Hardware.jsx";
 import DesdeWhatsApp from "./DesdeWhatsApp.jsx";
 import { coincide, hoy } from "./util.js";
 import useListado from "./useListado.js";
+import "./atajos.css";
 import {
   opciones,
   elegido,
@@ -54,6 +55,15 @@ const tipos = [
   ["accesorios", "Accesorios", Cable],
 ];
 const claveFila = "tubit.mostrador.porFila.v1";
+const claveAtajos = "tubit.mostrador.atajos.v1";
+const diagnostico = ["falla", "Solo diagnóstico"];
+function leerAtajos() {
+  try {
+    return localStorage.getItem(claveAtajos) === "1";
+  } catch {
+    return false;
+  }
+}
 function leerFila() {
   try {
     const n = Number(localStorage.getItem(claveFila));
@@ -73,6 +83,7 @@ export default function Mostrador({
   verBorradores,
   esBorrador,
   abrirDetalle = false,
+  ficticio = false,
   mostrar,
   consultar,
 }) {
@@ -85,6 +96,7 @@ export default function Mostrador({
   const orden = useRef(),
     verOrden = useRef();
   const [favoritos, marcar] = useState(leerFavoritos);
+  const [usarAtajos, mostrarAtajos] = useState(() => ficticio && leerAtajos());
   const [avisoLocal, informar] = useState("");
   const [familia, cambiarFamilia] = useState("");
   const [rubro, cambiarRubro] = useState("");
@@ -130,6 +142,11 @@ export default function Mostrador({
     volverArriba();
   }
   const seleccion = opciones.filter((o) => elegido(d, o));
+  const seleccionadas = new Set(seleccion);
+  const visibles = elegido(d, diagnostico) ? [...seleccion, diagnostico] : seleccion;
+  const equipo = seleccion.find(([tipo]) => tipo === "equipo")?.[4];
+  const tieneServicio = seleccion.some(([tipo]) => tipo === "servicio");
+  const atajos = usarAtajos ? opciones.filter((op) => favoritos.includes(op[2])) : [];
   useEffect(() => {
     if (detalle) orden.current?.focus();
     else if (verOrden.current?.offsetWidth && document.activeElement === document.body)
@@ -248,6 +265,43 @@ export default function Mostrador({
           )}
         </div>
         {avisoLocal && <p role="status">{avisoLocal}</p>}
+        {ficticio && categoria === "favoritos" && (
+          <button className="movil activarAtajos" aria-pressed={usarAtajos} onClick={() => {
+            mostrarAtajos(!usarAtajos);
+            try {
+              localStorage.setItem(claveAtajos, usarAtajos ? "0" : "1");
+            } catch {
+              informar("Los atajos se mantienen hasta salir del mostrador.");
+            }
+          }}>
+            {usarAtajos ? <Check size={16} /> : <Plus size={16} />} Mostrar atajos en Todo
+          </button>
+        )}
+        {usarAtajos && categoria === "todo" && !q && !rubro && !familia &&
+          (equipo || !tieneServicio || atajos.length > 0) && (
+          <div className="movil atajosCatalogo" role="group" aria-label="Accesos rápidos">
+            {equipo && (
+              <button aria-label={"Servicios para " + familias[equipo]} onClick={() => {
+                abrirCategoria("servicio");
+                cambiarFamilia(equipo);
+                requestAnimationFrame(() => catalogo.current?.querySelector(".filtros [aria-pressed=true]")?.focus());
+              }}>
+                <Wrench size={15} /> Para {familias[equipo]}
+              </button>
+            )}
+            {!tieneServicio && (
+              <button aria-pressed={elegido(d, diagnostico)} onClick={() => sumar(diagnostico)}>
+                Solo diagnóstico
+              </button>
+            )}
+            {atajos.map((op) => (
+              <button key={op[2]} aria-label={"Atajo · " + op[1]}
+                aria-pressed={seleccionadas.has(op)} onClick={() => sumar(op)}>
+                <Star size={15} /> {op[1]}
+              </button>
+            ))}
+          </div>
+        )}
         <button
           className="saltarOrden"
           onClick={() => {
@@ -261,7 +315,8 @@ export default function Mostrador({
           style={columnas ? { "--columnas": columnas } : undefined}>
           {opcionesVisibles.map((op) => {
             const [k, t, id] = op,
-              activo = elegido(d, op);
+              activo = seleccionadas.has(op),
+              esFavorito = favoritos.includes(id);
             return (
               <div key={id} className="tarjeta">
                 <button className={"producto " + k} aria-pressed={activo} onClick={() => sumar(op)}>
@@ -275,12 +330,12 @@ export default function Mostrador({
                 </button>
                 <button
                   className="estrella"
-                  aria-pressed={favoritos.includes(id)}
+                  aria-pressed={esFavorito}
                   aria-label={"Favorito · " + t}
-                  title={favoritos.includes(id) ? "Quitar de favoritos" : "Agregar a favoritos"}
+                  title={esFavorito ? "Quitar de favoritos" : "Agregar a favoritos"}
                   onClick={() => favorito(id)}
                 >
-                  <Star size={17} fill={favoritos.includes(id) ? "var(--lime)" : "none"} />
+                  <Star size={17} fill={esFavorito ? "var(--lime)" : "none"} />
                 </button>
               </div>
             );
@@ -305,14 +360,14 @@ export default function Mostrador({
           {mensaje}
         </div>
         <div className="movil bandeja">
-          {!!seleccion.length && <p>{seleccion.map(([, texto]) => texto).join(" · ")}</p>}
+          {!!visibles.length && <p>{visibles.map(([, texto]) => texto).join(" · ")}</p>}
           <div className="accionesMovil">
           <button className="botonChat" disabled={ocupado} aria-label="Desde WhatsApp" onClick={() => abrirChat(true)}>
             <MessageCircle size={18}/> WhatsApp
           </button>
           <button ref={verOrden} className="principal" onClick={() => mostrar(true)}>
             <ClipboardList size={20} />
-            Recibir equipo {!!seleccion.length && <span aria-hidden="true">{seleccion.length}</span>}
+            Recibir equipo {!!visibles.length && <span aria-hidden="true">{visibles.length}</span>}
             <ChevronRight size={19} />
           </button>
           </div>

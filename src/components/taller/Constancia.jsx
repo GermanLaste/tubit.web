@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Printer } from "lucide-react";
+import { fecha } from "./util.js";
 
 // Cortes conservadores en caracteres Unicode. El último control se hace con
 // las fuentes cargadas y las dimensiones reales de la copia en milímetros.
@@ -41,11 +42,7 @@ export default function Constancia({ doc }) {
   const [alerta, avisar] = useState(false);
   const primera = useRef(true);
   const { base, anexos } = paginas(doc);
-  const fecha = new Date(doc.fecha).toLocaleString("es-AR", {
-    timeZone: "America/Argentina/Buenos_Aires",
-    dateStyle: "short",
-    timeStyle: "short",
-  });
+  const fechaIngreso = fecha(doc.fecha);
   useEffect(() => {
     let mounted = true;
     document.fonts.ready.then(() => {
@@ -112,7 +109,7 @@ export default function Constancia({ doc }) {
                       {i ? "Anexo " + i + " de " + anexos.length : "Recepción"} · {copia}
                     </b>
                     <br />
-                    {fecha} · v{doc.version}
+                    {fechaIngreso} · v{doc.version}
                   </div>
                   <strong>#{doc.folio}</strong>
                 </div>

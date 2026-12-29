@@ -33,9 +33,7 @@ const titulo = servicio + " en Villa Adelina | TuBit Técnico";
           <a class="secondary" href="#pasos">Cómo trabajo</a>
         </div>
       </div>
-      <figure>
-        <img src="/brand/chip.svg" alt="" width="720" height="580" fetchpriority="high" />
-      </figure>
+      <figure aria-hidden="true"></figure>
     </div>
   </section>
 
@@ -106,6 +104,13 @@ const titulo = servicio + " en Villa Adelina | TuBit Técnico";
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
     align-items: center;
     padding-block: clamp(38px, 4vw, 62px);
+  }
+  /* La ilustración decorativa se carga sólo cuando la figura es visible. */
+  .portada-servicio figure::after {
+    content: "";
+    display: block;
+    aspect-ratio: 720 / 580;
+    background: url("/brand/chip.svg") center / 100% 100% no-repeat;
   }
   .zona {
     display: flex;

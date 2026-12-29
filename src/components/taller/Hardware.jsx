@@ -1,3 +1,4 @@
+import { memo } from "react";
 import {
   RefreshCw,
   PowerOff,
@@ -585,7 +586,7 @@ function Pieza({ Icono, categoria }) {
   );
 }
 
-export default function Hardware({ tipo, categoria }) {
+function Hardware({ tipo, categoria }) {
   const Icono = pictogramas[tipo];
   return (
     <svg viewBox="0 0 160 130" className="hardware" aria-hidden="true">
@@ -715,3 +716,5 @@ export default function Hardware({ tipo, categoria }) {
     </svg>
   );
 }
+
+export default memo(Hardware);

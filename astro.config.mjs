@@ -3,7 +3,6 @@ import { defineConfig } from 'astro/config';
 
 import react from '@astrojs/react';
 import node from '@astrojs/node';
-import tailwindcss from '@tailwindcss/vite';
 
 const enNetlify = process.env.TUBIT_NETLIFY === '1';
 export default defineConfig({
@@ -25,7 +24,6 @@ export default defineConfig({
       fs: { deny: ['.env', '.env.*', '*.{crt,pem,key,pfx,p12,dpapi,dump,tubit}', '*.tubit.parcial',
         'base.sql', '**/.git/**', '**/{privado,privados,credenciales,secrets,taller-privado,taller-publicaciones}/**'] }
     },
-    ssr: { external: ['@electric-sql/pglite', 'sharp'] },
-    plugins: [tailwindcss()]
+    ssr: { external: ['@electric-sql/pglite', 'sharp'] }
   }
 });

@@ -1,20 +1,10 @@
 import { Telefono } from "./Telefono.jsx";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ChevronRight, Plus, RotateCcw, Search, Trash2, UserRound, Users } from "lucide-react";
-import { coincide, fecha } from "./util.js";
+import { ArrowLeft, Plus, RotateCcw, Search, Trash2, Users } from "lucide-react";
+import { coincide } from "./util.js";
 import useListado from "./useListado.js";
 import "./clientes.css";
-
-export function MasResultados({ pagina, nombre }) {
-  if (pagina.pendiente) return <p role="status">Buscando {nombre}…</p>;
-  if (!pagina.mas) return null;
-  return (
-    <div className="atajos">
-      {pagina.error && <p role="status">{pagina.error}</p>}
-      <button onClick={pagina.mas}>{pagina.error ? "Reintentar búsqueda" : "Ver más " + nombre}</button>
-    </div>
-  );
-}
+import ListadoOrdenes, { MasResultados } from "./ListadoOrdenes.jsx";
 
 export default function Clientes({ lista, recibir, pedir, gestionar, ocupado, ficha, visible,
   directorio: filtros, cambiarDirectorio, seleccionarCliente: elegir }) {
@@ -69,7 +59,6 @@ export default function Clientes({ lista, recibir, pedir, gestionar, ocupado, fi
 
   if (!visible) return null;
   if (persona) {
-    const tecnicos = new Map(lista.tecnicos.map(t => [t.id, t.nombre]));
     return (
       <section>
         <div className="encabezado">
@@ -83,26 +72,12 @@ export default function Clientes({ lista, recibir, pedir, gestionar, ocupado, fi
           <p><Telefono key={persona.id} numero={persona.telefono} /> · {persona.id.slice(0, 5)} · Activas y cerradas</p>
         </div>
         {!!ordenes.filas.length && <div className="listado">
-          <div className="titulos" aria-hidden="true">
-            <span>Orden</span><span>Cliente</span><span>Equipo</span><span>Estado</span>
-            <span>Ingreso</span><span>A cargo de</span>
-          </div>
-          {ordenes.filas.map(o => (
-            <button className="renglon" key={o.id} id={"historial-" + o.id} onClick={e => {
-              historial.current = { id: e.currentTarget.id, y: window.scrollY };
-              ficha(o.id);
-            }}>
-              <span className="folio">#{o.folio}</span>
-              <span className="persona">{o.cliente}</span>
-              <span className="equipoNombre">{o.equipo}</span>
-              <span className="estado" data-estado={o.estado}>{o.estado}</span>
-              <span>{fecha(o.fecha, { dateStyle: "short" })}</span>
-              <span className="responsable">
-                <UserRound size={14} /> {o.tecnico ? tecnicos.get(o.tecnico) || "Técnico" : "Sin asignar"}
-              </span>
-              <ChevronRight size={16} />
-            </button>
-          ))}
+          <ListadoOrdenes filas={ordenes.filas} tecnicos={lista.tecnicos} historial
+            abrir={(id, boton) => {
+              historial.current = { id: boton.id, y: window.scrollY };
+              ficha(id);
+            }}
+          />
         </div>}
         <MasResultados pagina={ordenes} nombre="órdenes" />
         {!ordenes.filas.length && !ordenes.pendiente && !ordenes.error &&

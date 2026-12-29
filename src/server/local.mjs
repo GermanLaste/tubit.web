@@ -12,10 +12,12 @@ export async function iniciar(disco, equipoFicticio = false) {
 async function migrar(db, equipoFicticio) {
   await db.exec(`create table if not exists public.migraciones (nombre text primary key)`);
   const dir = "supabase/migrations";
+  const { rows } = await db.query("select nombre from public.migraciones");
+  const aplicadas = new Set(rows.map(({ nombre }) => nombre));
   for (const nombre of (await readdir(dir)).filter((n) => n.endsWith(".sql")).sort()) {
     // La base aislada de demostración conserva el ensayo de varios técnicos.
     if (equipoFicticio && nombre === "007_solo_titular.sql") continue;
-    if ((await db.query("select 1 from migraciones where nombre=$1", [nombre])).rows.length) continue;
+    if (aplicadas.has(nombre)) continue;
     await db.transaction(async (tx) => {
       if (nombre.startsWith("001_"))
         await tx.exec(`

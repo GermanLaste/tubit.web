@@ -33,9 +33,14 @@ try {
   assert.deepEqual([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]), rutas.map(r => origen + r));
   const errores = [];
   page.on("pageerror", e => errores.push(e.message));
+  let descargasChip = 0;
+  page.on("request", req => {
+    if (new URL(req.url()).pathname === "/brand/chip.svg") descargasChip++;
+  });
   let motivos = 0;
   for (const ruta of [...rutas, "/trabajos/"]) {
     await page.setViewportSize({ width: 390, height: 844 });
+    descargasChip = 0;
     const respuesta = await page.goto(ruta);
     assert.equal(respuesta.status(), 200);
     if (produccion && ruta === "/trabajos/") assert.match(respuesta.headers()["cache-control"], /no-store/);
@@ -77,6 +82,7 @@ try {
     assert.equal(await menu.getAttribute("aria-expanded"), "false");
     assert.ok(await menu.evaluate(el => el === document.activeElement));
     if (servicios.includes(ruta)) {
+      assert.equal(descargasChip, 0, ruta + " · la ilustración oculta no debe descargarse en móvil");
       assert.equal(seo.schema[0].mainEntity["@type"], "Service");
       assert.deepEqual(await page.locator(".guias a").evaluateAll(enlaces => enlaces.map(a => a.pathname)),
         servicios.filter(s => s !== ruta));
@@ -112,6 +118,8 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       const avisos = await page.evaluate(async () => (await window.axe.run()).violations.map(v => v.id));
       assert.deepEqual(avisos, [], ruta + " " + width + " px · " + avisos.join(", "));
+      if (servicios.includes(ruta) && width === 768)
+        assert.equal(descargasChip, 1, ruta + " · cargar la ilustración al ampliar la pantalla");
       const despejado = await page.evaluate(() => {
         window.scrollTo(0, document.documentElement.scrollHeight);
         const tel = document.querySelector("footer a[href^='https://wa.me/']");

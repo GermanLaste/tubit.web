@@ -210,8 +210,10 @@ export default function Fotos({ orden, administrador, pendiente }) {
         ))}
       </div>
       <div className="atajos">
-        <input hidden ref={cam} type="file" accept="image/*" capture="environment" onChange={archivos} />
-        <input hidden ref={gal} type="file" accept="image/*" multiple onChange={archivos} />
+        {lista && <>
+          <input hidden ref={cam} type="file" accept="image/*" capture="environment" onChange={archivos} />
+          <input hidden ref={gal} type="file" accept="image/*" multiple onChange={archivos} />
+        </>}
         <button disabled={espera || !lista} onClick={() => cam.current.click()}>
           <Camera size={18} />
           Tomar foto

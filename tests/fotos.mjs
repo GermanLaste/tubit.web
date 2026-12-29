@@ -33,9 +33,17 @@ try {
   const api = (accion, extra) => post("/api/trabajos", { orden: id, accion, ...extra });
   await page.reload();
   await btn("Órdenes").click();
+  let consultas = 0;
+  page.on("request", req => {
+    if (req.url().endsWith("/api/trabajos")) consultas++;
+  });
   await page.locator(".renglon").filter({ hasText: "Equipo ficticio" }).first().click();
-  await btn("Fotos y trabajo").click();
+  await btn("Historial").press("Enter");
+  await page.locator(".evento").first().waitFor();
+  assert.equal(consultas, 0, "Seguimiento e Historial no deben pedir fotos");
+  await btn("Fotos y trabajo").press("Enter");
   await btn("Crear borrador de trabajo").waitFor();
+  assert.equal(consultas, 1);
   const input = page.locator("input[type=file]").last();
   const exceso = page.locator(".fotos [role=alert]").filter({ hasText: "La foto es demasiado grande" });
   // El archivo excesivo se detiene antes de la red. El segundo caso simula
@@ -61,11 +69,34 @@ try {
   await input.setInputFiles({ ...foto, buffer: Buffer.from("imagen inválida") });
   await btn("Reintentar foto").waitFor();
   await btn("Quitar").click();
-  await input.setInputFiles([foto, foto]);
+  // Si el corte ocurre antes del envío, el reintento debe conservar el archivo.
+  // Si se pierde sólo la respuesta, la segunda petición no debe duplicarlo.
+  await page.route("**/api/trabajos", route => route.abort(), { times: 1 });
+  await input.setInputFiles(foto);
+  const corte = page.getByText("Se cortó la conexión.", { exact: true });
+  await corte.waitFor();
+  assert.equal((await (await api("ver")).json()).fotos.length, 0);
+  let recibido;
+  await page.route("**/api/trabajos", async route => {
+    recibido = (await route.fetch()).status();
+    await route.abort();
+  }, { times: 1 });
+  await Promise.all([
+    page.waitForEvent("requestfailed", { predicate: req => req.url().endsWith("/api/trabajos") }),
+    btn("Reintentar foto").press("Enter"),
+  ]);
+  await corte.waitFor();
+  assert.equal(recibido, 200);
+  const guardada = (await (await api("ver")).json()).fotos;
+  assert.equal(guardada.length, 1);
+  await btn("Reintentar foto").press("Enter");
   await page.getByText("La foto ya estaba en esta orden.").first().waitFor();
   await page.locator(".miniaturas img").first().waitFor();
+  await input.setInputFiles([foto, foto]);
+  await page.locator(".fotos progress").first().waitFor({ state: "detached" });
   const datos = await (await api("ver")).json();
   assert.equal(datos.fotos.length, 1);
+  assert.equal(datos.fotos[0].id, guardada[0].id);
   const f = datos.fotos[0];
   const url = "/api/trabajos?pase=" + f.pase;
   assert.equal((await visita(url)).status, 401);
@@ -83,6 +114,9 @@ try {
   await page.locator("input[type=range]").first().press("ArrowRight");
   const titulo = "Muestra local " + Date.now().toString().slice(-4);
   await campo("Título").fill(titulo);
+  await btn("Seguimiento").press("Enter");
+  await btn("Fotos y trabajo").press("Enter");
+  assert.equal(await campo("Título").inputValue(), titulo);
   await page.getByRole("combobox", { name: /Servicio/ }).selectOption("Mantenimiento");
   await campo("Síntoma general").fill("Ruido");
   await campo("Intervención").fill("Limpieza");

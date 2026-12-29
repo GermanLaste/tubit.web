@@ -1,0 +1,32 @@
+@media (max-width: 760px) {
+  .panel .catalogo .activarAtajos {
+    display: flex;
+    min-height: 44px;
+    margin-bottom: 12px;
+    width: 100%;
+  }
+  .panel .catalogo .atajosCatalogo {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 5px;
+    margin: -7px -5px 6px;
+    scroll-padding-inline: 5px;
+    scrollbar-width: thin;
+  }
+  .panel .atajosCatalogo button {
+    flex: none;
+    gap: 5px;
+    min-height: 44px;
+    padding: 5px 6px;
+    white-space: nowrap;
+    font-size: .79rem;
+    background: #eff6e4;
+    border: 1px solid #a4bda3;
+  }
+  .panel .activarAtajos[aria-pressed="true"],
+  .panel .atajosCatalogo button[aria-pressed="true"] {
+    color: var(--lime);
+    background: var(--ink);
+  }
+}
