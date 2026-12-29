@@ -25,6 +25,7 @@ async function sqlFicticio(db) {
 }
 
 // Siempre crea un destino vacío, nunca toca la demo ni el servidor de pruebas.
+const inicioEnsayo = performance.now();
 await mkdir("privado", { recursive: true });
 const root = await mkdtemp("privado/ensayo-");
 const original = await sharp({ create: { width: 80, height: 60, channels: 3, background: "#06282b" } })
@@ -81,6 +82,19 @@ await llamada(db, "archivar", { id: archivado.id });
 const primeraFicha = await llamada(db, "ficha", { id: orden });
 const segundaFicha = await llamada(db, "ficha", segunda);
 const informeOriginal = await llamada(db, "verInforme", { id: orden }, undefined, undefined, "informes");
+const pendiente = {
+  intento: crypto.randomUUID(), cliente: "Recepción pendiente de prueba", equipo: "PC ficticia",
+  accesorios: "Cable de prueba", falla: "Sin imagen",
+};
+await llamada(db, "borrador", pendiente);
+const borradores = async conexion => (await llamada(conexion, "hoy", { seccion: "inicio" })).borradores;
+const borradoresOriginales = await borradores(db);
+assert.equal(borradoresOriginales.length, 1);
+assert.equal(borradoresOriginales[0].intento, pendiente.intento);
+const reservar = conexion => ejecutar(conexion, async tx =>
+  (await tx.query("select public.reservar_ingreso('titular') as r")).rows[0].r, null);
+for (const ultimo of [false, false, true]) assert.equal((await reservar(db)).ultimo, ultimo);
+assert.ok((await reservar(db)).espera > 0);
 const origen = root + "/origen";
 const objetos = [
   ["taller-privado/mini", id, mini],
@@ -92,6 +106,7 @@ for (const [dir, uuid, bytes] of objetos) {
   await writeFile(origen + "/" + dir + "/" + uuid, bytes);
 }
 const sql = await sqlFicticio(db);
+assert.doesNotMatch(sql, /intentos_ingreso/);
 await writeFile(origen + "/base.sql", sql);
 
 // Mantener la prueba de recuperación física de PGlite, además de la lógica.
@@ -100,6 +115,9 @@ await writeFile(root + "/postgres.tar.gz", Buffer.from(await copia.arrayBuffer()
 await db.close();
 const fisica = new PGlite({ loadDataDir: new Blob([await readFile(root + "/postgres.tar.gz")]) });
 try {
+  // La imagen física reproduce la pausa. El volcado lógico omite ese estado temporal.
+  assert.ok((await reservar(fisica)).espera > 0);
+  assert.deepEqual(await borradores(fisica), borradoresOriginales);
   assert.deepEqual(await llamada(fisica, "ficha", { id: orden }), primeraFicha);
   assert.deepEqual(await llamada(fisica, "verInforme", { id: orden }, undefined, undefined, "informes"), informeOriginal);
   assert.equal((await trabajo(fisica, "ver")).fotos[0].id, id);
@@ -130,6 +148,11 @@ try {
   assert.equal((await restaurada.query("select 1 from taller_privado.tecnicos")).rows.length, 0);
   await restaurada.query("insert into auth.users values ($1)", [tecnico]);
   await importar();
+  assert.deepEqual(await borradores(restaurada), borradoresOriginales);
+  for (const ultimo of [false, false, true]) assert.equal((await reservar(restaurada)).ultimo, ultimo);
+  assert.ok((await reservar(restaurada)).espera > 0);
+  const ultimoFolio = (await restaurada.query("select max(folio) as ultimo from taller_privado.ordenes")).rows[0].ultimo;
+  assert.equal(ultimoFolio, segundaFicha.constancia.folio);
   assert.deepEqual(await llamada(restaurada, "ficha", { id: orden }), primeraFicha);
   assert.deepEqual(await llamada(restaurada, "ficha", segunda), segundaFicha);
   assert.equal(segundaFicha.versionesIngreso.length, 2);
@@ -146,7 +169,7 @@ try {
   const bytes = await readFile(destino + "/taller-privado/original/" + fotos[0].id);
   assert.equal((await preparar(bytes)).huella, huella);
   const tercera = await llamada(restaurada, "ficha", await recibir(restaurada));
-  assert.equal(tercera.constancia.folio, segundaFicha.constancia.folio + 1);
+  assert.equal(tercera.constancia.folio, ultimoFolio + 1);
   for (const [funcion, accion, datos] of [
     ["taller", "ficha", { id: orden }], ["informes", "verInforme", { id: orden }], ["trabajos", "ver", { orden }],
 ]) {
@@ -161,6 +184,8 @@ try {
   await trabajo(restaurada, "retirar");
   assert.deepEqual(await galeria(), []);
   console.log("Restauración física y cifrada · identidad, órdenes, folios, informe, fotos, visitante y retiro OK");
+  console.log("Ensayo ficticio · último folio recuperado #" + ultimoFolio +
+    " · borrador íntegro y pausa excluida de la copia lógica · " + Math.round(performance.now() - inicioEnsayo) + " ms");
 } finally {
   await restaurada.close();
 }

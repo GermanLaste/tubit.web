@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { copyFile, link, mkdir, mkdtemp, readFile, readdir, rm, symlink, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { crearCopia, generarClave, restaurarCopia, verificarCopia } from "../scripts/copia-completa.mjs";
+import { crearCopia, generarClave, restaurarCopia, verificarCopia, verificarRestauracion } from "../scripts/copia-completa.mjs";
 
 const id = "00000000-0000-4000-8000-000000000123";
 const sql = "CREATE TABLE prueba (valor text); INSERT INTO prueba VALUES ('Taller inventado');";
@@ -46,8 +46,35 @@ test("Copia · recupera un volcado de varios bloques y ambos depósitos en otra 
     assert.ok(!cifrada.includes(dato));
   assert.deepEqual(await verificarCopia({ archivo, clave }), informe);
   assert.deepEqual(await restaurarCopia({ archivo, clave, destino:p.destino }), informe);
+  assert.deepEqual(await verificarRestauracion({ archivo, clave, destino:p.destino }), informe);
   for (const [ruta, bytes] of Object.entries(fuentes))
     assert.ok((await readFile(join(p.destino, ruta))).equals(bytes));
+});
+
+test("Recuperación · detecta cambios de igual tamaño, faltantes y sobrantes sin modificar el destino", async t => {
+  const p = await entorno(t);
+  const ruta = join("taller-privado", "original", id);
+  await mkdir(join(p.origen,"taller-privado","original"));
+  await writeFile(join(p.origen,ruta),"foto A");
+  await crearCopia(p);
+  await restaurarCopia(p);
+  const foto = join(p.destino,ruta);
+  await writeFile(foto,"foto B");
+  await assert.rejects(verificarRestauracion(p), /coincide/);
+  assert.equal(await readFile(foto,"utf8"),"foto B");
+  await unlink(foto);
+  await assert.rejects(verificarRestauracion(p), /coincide/);
+  await writeFile(foto,"foto A");
+  const extra = join(p.destino,"taller-publicaciones","publico",id);
+  await writeFile(extra,"extra");
+  await assert.rejects(verificarRestauracion(p), /coincide/);
+  await unlink(extra);
+  await writeFile(join(p.destino,"base.sql"),sql.replace("inventado","cambiadoo"));
+  await assert.rejects(verificarRestauracion(p), /coincide/);
+  await writeFile(join(p.destino,"base.sql"),sql);
+  await writeFile(p.archivo,"truncada");
+  await assert.rejects(verificarRestauracion(p));
+  assert.equal(await readFile(foto,"utf8"),"foto A");
 });
 
 test("Copia · rechaza cambios, truncamiento y datos añadidos antes de restaurar", async t => {
@@ -158,5 +185,8 @@ test("Copia · CLI automatizable, sin rutas ni datos de la exportación en la sa
   assert.equal(validacion.status,0);
   assert.equal(JSON.parse(validacion.stdout).archivos,1);
   assert.equal(cli("restaurar",p.archivo,p.destino).status,0);
+  assert.equal(cli("verificar-restauracion",p.archivo,p.destino).status,0);
+  await writeFile(join(p.destino,"base.sql"),"otro");
+  assert.equal(cli("verificar-restauracion",p.archivo,p.destino).status,1);
   assert.equal(cli("restaurar",p.archivo,p.destino).status,1);
 });

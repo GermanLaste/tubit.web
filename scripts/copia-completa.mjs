@@ -239,7 +239,7 @@ async function recorrerCopia(archivo, clave, restaurar, esperada) {
       }
     }
     await fin(fd);
-    return { cabecera, resultado };
+    return { cabecera, resultado, entradas: indice.entradas };
   } finally {
     cifrado?.cerrar();
     await fd.close();
@@ -248,6 +248,29 @@ async function recorrerCopia(archivo, clave, restaurar, esperada) {
 export async function verificarCopia({ archivo, clave }) {
   return (await recorrerCopia(archivo, clave)).resultado;
 }
+
+// Releer el destino con todos los archivos cerrados. La verificación del
+// cifrado por sí sola no comprueba lo que quedó guardado en el otro medio.
+async function compararDestino(destino, { entradas, resultado }) {
+  const raiz = await carpeta(destino);
+  const rutas = await inventario(raiz);
+  const error = "La recuperación no coincide con la copia verificada.";
+  exigir(rutas.length === entradas.length, error);
+  const esperadas = new Map(entradas.map(e => [e.ruta, e]));
+  for (const ruta of rutas) {
+    const esperada = esperadas.get(ruta);
+    exigir(esperada, error);
+    const actual = await medir(raiz, ruta);
+    exigir(actual.bytes === esperada.bytes && actual.sha256 === esperada.sha256, error);
+  }
+  exigir(rutas.join("|") === (await inventario(raiz)).join("|"), error);
+  return resultado;
+}
+
+export async function verificarRestauracion({ archivo, clave, destino }) {
+  return compararDestino(destino, await recorrerCopia(archivo, clave));
+}
+
 export async function restaurarCopia({ archivo, destino, clave }) {
   // Primera pasada completa antes de crear archivos. En la segunda se vuelve
   // a autenticar cada bloque, rechazando que se cambie el archivo entre ambas.
@@ -272,7 +295,8 @@ export async function restaurarCopia({ archivo, destino, clave }) {
       exigir(!(await readdir(await carpeta(raiz))).length, "El destino debe estar vacío.");
     }
     for (const dir of carpetas) await crearDir(join(raiz, dir));
-    return (await recorrerCopia(archivo, clave, crearArchivo, cabecera)).resultado;
+    const copia = await recorrerCopia(archivo, clave, crearArchivo, cabecera);
+    return await compararDestino(raiz, copia);
   } catch (e) {
     // Jamás borrar recursivamente un destino indicado por el usuario.
     for (const ruta of archivos.reverse()) await unlink(ruta);
@@ -291,6 +315,8 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     else if (accion === "crear" && b) informe = await crearCopia({ origen: a, archivo: b, clave });
     else if (accion === "verificar" && !b) informe = await verificarCopia({ archivo: a, clave });
     else if (accion === "restaurar" && b) informe = await restaurarCopia({ archivo: a, destino: b, clave });
+    else if (accion === "verificar-restauracion" && b)
+      informe = await verificarRestauracion({ archivo: a, destino: b, clave });
     else throw Error();
     console.log(JSON.stringify({ ok: true, ...informe }));
   } catch (e) {

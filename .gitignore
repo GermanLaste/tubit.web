@@ -55,6 +55,13 @@ coverage/
 *.pem
 *.pfx
 *.p12
+*.dpapi
+*.dump
+base.sql
+*.tubit
+*.tubit.parcial
+taller-privado/
+taller-publicaciones/
 privado/
 privados/
 secrets/
