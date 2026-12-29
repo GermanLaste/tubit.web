@@ -15,6 +15,7 @@ const invitado = crypto.randomUUID(), invitacion = "invitado@example.invalid";
 await control.query("insert into taller_privado.tecnicos(id,nombre,habilitado,administrador) values ($1,'Invitado ficticio',true,false)", [invitado]);
 const vencer = () => control.exec("update taller_privado.intentos_ingreso set vence=now()-interval '1 second'");
 let rolAdmin = true;
+let adminDelegado = false;
 const mailCuenta = () => uid === invitado ? invitacion : correo;
 const codigo = crypto.randomUUID();
 const prueba = (method, segundos=0) => "prueba." + Buffer.from(JSON.stringify({
@@ -109,7 +110,9 @@ globalThis.fetch = async (input, init) => {
   if (pathname === "/rest/v1/rpc/taller" && permitido) {
     const {accion} = await req.json();
     if (!autorizado) return Response.json({code:"42501"}, {status:403});
-    if (accion === "sesion") return Response.json({ id: uid, administrador: rolAdmin, nombre: "Prueba" });
+    if (accion === "sesion") return Response.json({
+      id: uid, administrador: rolAdmin, nombre: "Prueba", adminDelegado: adminDelegado && token === porClave,
+    });
     if (accion === "hoy") return Response.json({
       ordenes: [], borradores: [], clientes: [], yo: uid,
       tecnicos: [{id:uid, nombre:"Prueba", administrador:rolAdmin, habilitado:true}],
@@ -267,7 +270,7 @@ delete process.env.TALLER_INVITADO;
 uid=invitado;
 assert.equal((await entrar(nueva,invitacion)).status,401);
 process.env.TALLER_INVITADO=invitacion;
-assert.equal((await entrar(nueva,invitacion)).status,401); // Nunca aceptar un segundo administrador.
+assert.equal((await entrar(nueva,invitacion)).status,401); // Nunca aceptar un segundo titular.
 rolAdmin=false;
 assert.equal((await aceptar(porClave)).status,403);
 assert.equal((await aceptar(enlaceViejo)).status,403);
@@ -283,6 +286,13 @@ for(const accion of ["altaTecnico","asignar","habilitarTecnico","recibir","equip
 assert.equal((await pedir("/api/taller",{accion:"hoy",datos:{seccion:"clientes"}},paseInvitado)).status,403);
 assert.equal((await pedir("/api/trabajos",{accion:"ver"},paseInvitado)).status,403);
 assert.equal((await pedir("/api/trabajos",undefined,paseInvitado)).status,403);
+const directorio = () => pedir("/api/taller",{accion:"hoy",datos:{seccion:"clientes"}},paseInvitado);
+adminDelegado=true;
+assert.equal((await directorio()).status,200);
+assert.equal((await pedir("/api/taller",{accion:"altaTecnico"},paseInvitado)).status,403);
+assert.equal((await pedir("/api/taller",{accion:"habilitarTecnico"},paseInvitado)).status,403);
+adminDelegado=false;
+assert.equal((await directorio()).status,403);
 // La sesión sigue en el navegador cuando el taller revoca al técnico.
 autorizado=false;
 assert.equal((await pedir("/api/taller",{accion:"hoy",datos:{seccion:"inicio"}},paseInvitado)).status,401);
@@ -317,7 +327,7 @@ if (process.argv.includes("--navegador")) {
   autorizado=true;
   const browser=await chromium.launch({channel:process.platform==="win32"?"msedge":undefined});
   try {
-    const casos = process.argv.includes("--atajos")
+    const casos = process.argv.includes("--delegacion") ? [[390,true,true]] : process.argv.includes("--atajos")
       ? [[390,true]]
       : [[1366,false],[390,false],[360,true],[390,true],[768,true],[1440,true],[390,true,true]];
     for(const [w,clave,visita] of casos){
@@ -373,9 +383,23 @@ if (process.argv.includes("--navegador")) {
         await page.getByRole("button",{name:"Órdenes",exact:true}).waitFor();
         assert.equal(await page.getByRole("button",{name:/Mostrador|Clientes|Equipo|Recibir equipo/i}).count(),0);
         await shot(page,"invitado",w);
+        adminDelegado=true;
+        await page.reload();
+        const clientes=page.getByRole("button",{name:"Clientes",exact:true});
+        await clientes.waitFor();
+        await page.getByRole("button",{name:"Mostrador",exact:true}).waitFor();
+        assert.equal(await page.getByRole("button",{name:"Equipo",exact:true}).count(),0);
+        await clientes.press("Enter");
+        await page.getByRole("button",{name:"Mostrador",exact:true}).press("Enter");
+        await page.getByRole("button",{name:"Desde WhatsApp",exact:true}).waitFor();
+        await shot(page,"administracion-delegada",w);
+        adminDelegado=false;
+        await page.reload();
+        await page.getByText("A tu cargo",{exact:true}).waitFor();
+        assert.equal(await clientes.count(),0);
         assert.deepEqual(errores,[]);
         await ctx.close();
-        console.log(w,"px - invitado sin controles administrativos OK");
+        console.log(w,"px - técnico, administración delegada y revocación OK");
         continue;
       }
       const foco=loc=>loc.evaluate(el=>el===document.activeElement);

@@ -13,6 +13,7 @@ test("Invitado · alta confirmada, sólo sus órdenes, sin reparto ni fotos y re
     is_anonymous boolean default false)`);
   await db.query("insert into auth.users(id,email) values($1,$2)", [id,email]);
   await db.exec(await readFile("supabase/opcionales/invitado.sql","utf8"));
+  await db.exec(await readFile("supabase/opcionales/administracion_delegada.sql","utf8"));
   const alta = tx => tx.query("select taller_privado.alta_invitado($1)",[id]);
   const denegar = promesa => assert.rejects(promesa,{code:"42501"});
   await denegar(ejecutar(db,alta));
@@ -51,7 +52,43 @@ test("Invitado · alta confirmada, sólo sus órdenes, sin reparto ni fotos y re
   await denegar(actuar("agregar",{orden:propia.id,id:crypto.randomUUID(),tipo:"Ingreso",huella:"a".repeat(64)},{},"trabajos"));
   await actuar("estado",{id:propia.id,revisionEstado:0,intento:crypto.randomUUID(),estado:"Pruebas",diagnostico:"Prueba"});
   assert.equal((await llamada(db,"ficha",propia)).estado,"Pruebas");
+  // La delegación exige otra entrada con contraseña y se puede revocar en caliente.
+  const delegar = "update taller_privado.tecnicos set delegada_desde=now() where id=$1";
+  await denegar(ejecutar(db, tx => tx.query(delegar,[id]), id));
+  await db.query(delegar,[id]);
+  const reciente = {amr:[{method:"password",timestamp:Math.floor(Date.now()/1000)+1}]};
+  const delegado = (accion,p) => actuar(accion,p,reciente);
+  for (const amr of [[{method:"otp"}],[{method:"magiclink"}],[{method:"password",timestamp:1}],
+    [{method:"password",timestamp:"invalido"}]]) {
+    assert.equal((await actuar("sesion",{},{amr})).adminDelegado,undefined);
+    await denegar(actuar("ficha",ajena,{amr}));
+  }
+  await denegar(actuar("sesion",{},{...reciente,email:"otro@example.invalid"}));
+  await denegar(actuar("sesion",{},{...reciente,sub:otra}));
+  assert.deepEqual(await delegado("sesion"),{id,nombre:"Técnico invitado",administrador:false,adminDelegado:true});
+  assert.equal((await delegado("ficha",ajena)).tecnico,tecnico);
+  assert.ok((await delegado("hoy",{seccion:"clientes"})).filas.length);
+  await delegado("asignar",{id:propia.id,anterior:id,tecnico});
+  await denegar(delegado("altaTecnico",{uid:otra,nombre:"Otra cuenta"}));
+  const foto=crypto.randomUUID();
+  const trabajo=(accion,p)=>actuar(accion,{orden:ajena.id,...p},reciente,"trabajos");
+  await trabajo("agregar",{id:foto,tipo:"Ingreso",huella:"imagen ficticia"});
+  const {revision}=await trabajo("guardar",{datos:{
+    permiso:true,revisado:true,fecha:"2025-01-01",alcance:"Ensayo",
+    titulo:"Ejemplo",servicio:"Reparación",sintoma:"Sin imagen",
+    intervencion:"Prueba de video",resultado:"Se observa imagen",
+    seleccion:[{id:foto,alt:"Imagen ficticia"}],
+  }});
+  await trabajo("publicar",{revision,archivos:[crypto.randomUUID()]});
+  assert.ok((await trabajo("ver")).publicado);
+  await trabajo("retirar");
+  await db.query("update taller_privado.tecnicos set delegada_desde=null where id=$1",[id]);
+  assert.equal((await delegado("sesion")).adminDelegado,undefined);
+  await denegar(delegado("ficha",ajena));
+  await denegar(delegado("hoy",{seccion:"clientes"}));
+  await db.query(delegar,[id]);
   await db.query("update taller_privado.tecnicos set habilitado=false where id=$1",[id]);
+  await denegar(delegado("sesion"));
   await denegar(actuar("sesion"));
   await denegar(actuar("ficha",propia));
   assert.equal((await llamada(db,"sesion")).administrador,true);

@@ -2,7 +2,7 @@
 Única referencia para alcance, flujos y aceptación. DESIGN.md conserva la identidad y PRODUCT.md la oferta comercial. PROYECTO.md sólo indica avance. Piloto de un técnico, moneda ARS y fechas de Buenos Aires. No ampliar los servicios anunciados sin validarlos.
 
 ## Acceso a /admin
-El titular eligió contraseña personal con autocompletado y recuperación por enlace. El ingreso cotidiano debe funcionar sin abrir el correo. Se mantiene un solo administrador. El técnico invitado accede con su propia cuenta confirmada y sólo a órdenes asignadas. Puede gestionar el seguimiento y los informes. Fotos, publicaciones, recepción, directorio y reparto quedan a cargo del titular. Sin registro abierto.
+El titular eligió contraseña personal con autocompletado y recuperación por enlace. Se mantiene un solo titular y el registro cerrado. Por defecto, el técnico invitado gestiona el seguimiento y los informes de las órdenes asignadas. Con [administración delegada](operacion.md#administración-delegada) puede gestionar todas las órdenes, clientes, recepción, reparto, fotos y publicaciones desde su propia cuenta.
 
 Implementación y pruebas locales en [README](../README.md#contraseña-personal-e-invitado). Antes de habilitar en destino, verificar el envío a ambas cuentas, el autocompletado en PC y teléfono físico, el cambio de contraseña y la revocación. El acceso por un solo factor es una excepción al diseño inicial de la entrega 1.
 

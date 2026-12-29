@@ -3,7 +3,7 @@ Objetivo actual: recibir, asignar, diagnosticar y entregar una PC con constancia
 Netlify publica main de GitHub en https://tubit-tecnico.netlify.app. Etiqueta de Google comprobada en la portada. Pendiente confirmar propiedad en Search Console. Ver docs/seo-publico.md.
 Mostrador con 142 tarjetas. Elegir equipo filtra servicios, fallas, accesorios, búsqueda y favoritos. Atajos móviles opcionales en Favoritos. WhatsApp separa coordinación y contexto de la orden.
 Órdenes y Clientes reúnen seguimiento e historial. «Solo diagnóstico» permite recibir sin síntomas. Informe A4 con borradores y versiones separados del diagnóstico privado.
-Invitación enviada por Auth y rol de técnico reservado sin órdenes. Pendiente confirmar el correo y probar el ingreso real. Sólo el titular asigna órdenes. Equipo completo sólo en la demo.
+Titular único y administración delegada al técnico confirmado. Para activarla en el panel debe volver a entrar con contraseña. Falta comprobar su ingreso real. Ver docs/operacion.md.
 Copia cifrada y recuperación local probadas. Falta ensayar con PostgreSQL, Auth y Storage reales de prueba, programar y verificar fuera de la PC. Ver docs/exportar-taller.md.
 Entrega 2 probada con fotos ficticias, recorte, permisos, borradores, galería y retiro. Catálogo indexado, fotos bajo demanda y listado compartido entre Órdenes y Clientes.
 Usá Node 24. Abrí la demo con npm run taller en 127.0.0.1:4330. Sólo datos inventados. Elegí [pruebas por cambio](README.md#pruebas-por-cambio).

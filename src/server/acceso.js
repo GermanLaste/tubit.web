@@ -163,7 +163,7 @@ export async function guardarClave(ctx, datos) {
   const usuario = token && await validar(token);
   if (!usuario) return responder(null, 401);
   // Una invitación nunca puede cambiar la contraseña de la sesión del titular.
-  if (inicial && usuario.tecnico.administrador) return responder(null, 403);
+  if (inicial && usuario.titular) return responder(null, 403);
   // Leer el método sólo después de validar este mismo JWT con Auth y la base.
   const { amr, exp } = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
   const prueba = amr?.[0];
@@ -186,7 +186,7 @@ export async function guardarClave(ctx, datos) {
   });
   if (!r.ok) return responder(null, [401, 403, 422, 429].includes(r.status) ? r.status : 503);
   if ((await r.json()).id !== usuario.tecnico.id) return responder(null, 503);
-  if (usuario.tecnico.administrador) {
+  if (usuario.titular) {
     const { data, error } = await usuario.client.rpc("renovar_clave_taller");
     if (error || data !== true) return responder(null, 409);
   }
@@ -276,7 +276,10 @@ async function validar(token) {
     throw e;
   }
   if (tecnico?.id !== data.user.id || tecnico.administrador !== titular) return null;
-  return { rpc, client, tecnico, pases: crearPases(token) };
+  // La titularidad sigue ligada al UUID. Sólo la sesión validada por la base
+  // puede extender los permisos operativos a la cuenta invitada.
+  if (!titular && tecnico.adminDelegado === true) tecnico = { ...tecnico, administrador: true };
+  return { rpc, client, titular, tecnico, pases: crearPases(token) };
 }
 export async function sesion(ctx) {
   if (!disponible(ctx)) return null;

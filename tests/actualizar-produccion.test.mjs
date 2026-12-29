@@ -194,5 +194,13 @@ test("Copia restaurada · 009 + 013 con invitado → 011, 012 y 014 → 016 sin 
     await denegar(operador("ficha", cerrada));
     assert.equal((await reservar("titular")).ultimo, false);
     assert.equal((await reservar("titular")).ultimo, true);
+    await db.exec(await readFile("supabase/opcionales/administracion_delegada.sql","utf8"));
+    assert.equal((await titular("sesion")).administrador,true);
+    await denegar(operador("ficha",cerrada));
+    await db.query("update taller_privado.tecnicos set delegada_desde=now()-interval '1 minute' where id=$1",[invitado]);
+    assert.equal((await operador("sesion")).adminDelegado,true);
+    assert.deepEqual((await operador("ficha",cerrada)).constancia,comprobante);
+    const recibida = await operador("recibir",ingreso("PC de prueba"));
+    assert.equal((await titular("ficha",recibida)).constancia.folio,anterior.constancia.folio+3);
   });
 });

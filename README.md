@@ -60,7 +60,8 @@ Abrí el [mostrador local](http://127.0.0.1:4330/admin) y elegí **Entrar al tal
 | --- | --- | --- |
 | Web pública | [Reparación](https://tubit-tecnico.netlify.app/reparacion-de-pc/), [mantenimiento](https://tubit-tecnico.netlify.app/mantenimiento-de-pc/), [armado](https://tubit-tecnico.netlify.app/armado-de-pc/) y trabajos autorizados | El directorio, las fichas y las fotos originales requieren acceso al taller. |
 | Titular | Órdenes, clientes, asignaciones, informes y publicaciones | Los teléfonos aparecen como `•••• •• 4582`. **Ver** revela el número por hasta 15 segundos. El lápiz permite editarlo en recepción. |
-| Técnico invitado | Seguimiento e informes de las órdenes asignadas | La API del panel enmascara los teléfonos en fichas y listados. El invitado no administra el directorio, el reparto ni las fotos. |
+| Administrador delegado | Mostrador, clientes, órdenes, asignaciones, informes, fotos y publicaciones | Usa su propia contraseña. Conserva una cuenta separada del titular y no gestiona cuentas ni infraestructura. |
+| Técnico sin delegación | Seguimiento e informes de las órdenes asignadas | La API del panel enmascara los teléfonos en fichas y listados. No administra el directorio, el reparto ni las fotos. |
 | Cliente | Constancia de ingreso e informe emitido | Los documentos incluyen su nombre y omiten el campo de teléfono y las notas privadas. Revisá siempre el texto que agregás a mano. |
 
 La máscara limita lo que queda a la vista. La sesión del titular recibe el número completo y la base conserva el dato. Antes de publicar una foto, recortá etiquetas, pantallas y rostros. Registrá el permiso, su fecha y alcance. La galería usa copias sin metadatos EXIF. Retirar una publicación no recupera archivos que otra persona ya descargó.
@@ -80,7 +81,7 @@ En el celular, tocá **★ Favoritos → Mostrar atajos en Todo** y volvé a **T
 - **Clientes → Buscar órdenes** reúne las visitas de la persona elegida, incluso si hay otra con el mismo nombre.
 - **Clientes → Papelera → Restaurar** recupera una tarjeta oculta. Mandarla a la papelera conserva las órdenes y los datos.
 - **Órdenes → Activas → Borradores → Eliminar** descarta una recepción preliminar después de confirmar. Una orden emitida conserva su folio.
-- **Órdenes → abrir una ficha → Eliminar orden** mueve la orden a la papelera. Solo el titular puede hacerlo. Para recuperarla, entrá en **Órdenes → Papelera → Restaurar**. Si publicaste el trabajo, retiralo de la galería primero.
+- **Órdenes → abrir una ficha → Eliminar orden** mueve la orden a la papelera. Requiere permisos de administración. Para recuperarla, entrá en **Órdenes → Papelera → Restaurar**. Si publicaste el trabajo, retiralo de la galería primero.
 - **Atrás y Adelante** recorren las pantallas del taller. Si buscaste un folio y abriste su ficha, Atrás recupera la lista filtrada. Los datos de esa búsqueda quedan en memoria hasta recargar o salir.
 - **Reimprimir** permite elegir una versión de la constancia. Consultá [qué se puede corregir](docs/operacion.md#historial-papelera-y-correcciones-de-recepción).
 
@@ -120,6 +121,7 @@ Elegí la fila que corresponda. Las pruebas de navegador usan el servidor aislad
 | Documentación o instrucciones | Revisar el texto modificado y sus enlaces. |
 | Búsqueda y compatibilidad por equipo | `node --test tests/catalogo.test.mjs` y, si cambia la interfaz, `node tests/catalogo.mjs` |
 | Migraciones y revisión de borradores | `node --test tests/actualizar-produccion.test.mjs tests/borradores.test.mjs` |
+| Administración delegada y revocación | `node --test tests/invitado.test.mjs tests/almacenamiento.test.mjs tests/actualizar-produccion.test.mjs` y, con el compilado local de Netlify para dominio ficticio, `node tests/netlify.mjs --navegador --delegacion` |
 | Atajos móviles con el compilado local de Netlify y dominio ficticio | `node tests/netlify.mjs --navegador --atajos` |
 | Fechas del taller | `node --test tests/fechas.test.mjs` |
 | Filtros, folios y órdenes cerradas | `node --test tests/filtrar-ordenes.test.mjs` |

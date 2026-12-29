@@ -16,6 +16,11 @@ test("Storage exige el método elegido por el titular y expone únicamente copia
     grant select,insert,delete on storage.objects to anon,authenticated;
   `);
   await db.exec(await readFile("supabase/migrations/008_fotos_titular.sql", "utf8"));
+  await db.exec(`create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz,
+    phone text, deleted_at timestamptz, invited_at timestamptz, confirmation_sent_at timestamptz,
+    is_anonymous boolean default false)`);
+  await db.exec(await readFile("supabase/opcionales/invitado.sql","utf8"));
+  await db.exec(await readFile("supabase/opcionales/administracion_delegada.sql","utf8"));
   const id = crypto.randomUUID();
   const insertar = (tx) => tx.query(`insert into storage.objects values
     ('taller-privado','original/'||$1),('taller-privado','mini/'||$1),
@@ -66,6 +71,17 @@ test("Storage exige el método elegido por el titular y expone únicamente copia
   clave.amr[0].timestamp=ahora+2;
   assert.equal(await renovar("password",ahora+2),false);
   assert.deepEqual(await entrar("password", clave), { cuenta:tecnico, fotos:3 });
+  const invitado = crypto.randomUUID(), correoInvitado = "invitado@example.invalid";
+  await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())",[invitado,correoInvitado]);
+  await db.query("select taller_privado.alta_invitado($1)",[invitado]);
+  const cuenta = {sub:invitado,email:correoInvitado};
+  const verFotos = () => entrar("password",{...cuenta,...clave});
+  assert.equal((await verFotos()).fotos,0);
+  await db.query("update taller_privado.tecnicos set delegada_desde=now()-interval '1 second' where id=$1",[invitado]);
+  assert.equal((await entrar("otp",cuenta)).fotos,0);
+  assert.equal((await verFotos()).fotos,3);
+  await db.query("update taller_privado.tecnicos set delegada_desde=null where id=$1",[invitado]);
+  assert.equal((await verFotos()).fotos,0);
   assert.equal((await entrar("otp")).cuenta,tecnico);
   for (const cambio of [{sub:crypto.randomUUID()}, {email:"otro@example.invalid"}, {phone:"1234"},
     {aal:"aal2"}, {amr:[{method:"password",timestamp:ahora-1}]}, {amr:[{method:"password"}]},
