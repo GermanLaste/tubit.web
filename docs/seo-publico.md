@@ -1,5 +1,9 @@
 # Web pública de TuBit Técnico
 
+## Buscadores · 31 de diciembre de 2026
+
+Search Console confirmó la titularidad y la portada indexada. El mapa figura como correcto con cinco páginas. Reparación de PC ya fue descubierta, pendiente de indexación. La cuota diaria limitó la solicitud manual. La galería y su API siguen fuera del mapa. Se agregó una verificación pública de IndexNow en la raíz, con el nombre exacto en el control de salida.
+
 ## Búsqueda de marca · 28 de diciembre de 2026
 
 La búsqueda web de «tubit» no mostró la web actual entre los resultados revisados. «TuBit Villa Adelina reparación de computadoras» devolvió la dirección anterior, `tubit.netlify.app`, que ya responde 404. La [portada actual](https://tubit-tecnico.netlify.app/) respondió 200 con la etiqueta de verificación, dirección canónica y sin bloqueo de indexación. El [mapa del sitio](https://tubit-tecnico.netlify.app/sitemap.xml) incluye cinco páginas.
