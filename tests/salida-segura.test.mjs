@@ -8,7 +8,7 @@ import { comprobarSalida } from "../scripts/salida-segura.mjs";
 test("Vercel · dirigir sólo las rutas públicas de la dirección anterior", async () => {
   const { redirects } = JSON.parse(await readFile("vercel.json", "utf8"));
   const origen = "https://tubit-tecnico.netlify.app";
-  const paginas = ["armado-de-pc", "reparacion-de-pc", "mantenimiento-de-pc", "contacto", "trabajos", "servicios"];
+  const paginas = ["armado-de-pc", "reparacion-de-pc", "mantenimiento-de-pc", "reparacion-de-notebooks", "contacto", "trabajos", "servicios"];
   const rutas = new Map([["/", origen + "/"]]);
   for (const pagina of paginas) {
     for (const sufijo of ["", "/"]) rutas.set("/" + pagina + sufijo, origen + "/" + pagina + "/");
@@ -37,7 +37,7 @@ test("Compilado · la salida pública exige páginas conocidas y excluye copias 
   const dir = await mkdtemp(join(tmpdir(), "tubit-salida-"));
   t.after(() => rm(dir, { recursive:true, force:true }));
   await assert.rejects(comprobarSalida(dir), /Faltan páginas/);
-  for (const carpeta of ["", "servicios", "contacto", "reparacion-de-pc", "mantenimiento-de-pc", "armado-de-pc"]) {
+  for (const carpeta of ["", "servicios", "contacto", "reparacion-de-pc", "mantenimiento-de-pc", "armado-de-pc", "reparacion-de-notebooks"]) {
     await mkdir(join(dir, carpeta), { recursive:true });
     await writeFile(join(dir, carpeta, "index.html"), "<h1>Prueba</h1>");
   }

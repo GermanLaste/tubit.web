@@ -1,6 +1,6 @@
 # TuBit Técnico
 Objetivo actual: recibir, asignar, diagnosticar y entregar una PC con constancias e informe A4. Sin IA en el camino básico.
-Netlify publica main de GitHub en https://tubit-tecnico.netlify.app. Google verificó la propiedad, indexó la portada y descubrió cinco páginas del mapa. Ver docs/seo-publico.md.
+Netlify publica main de GitHub en https://tubit-tecnico.netlify.app. Google indexó la portada. Mapa ampliado a seis URL con notebooks y enlaces para compartir cada servicio. Ver docs/seo-publico.md.
 Mostrador con 142 tarjetas. Elegir equipo filtra servicios, fallas, accesorios, búsqueda y favoritos. Atajos móviles opcionales en Favoritos. WhatsApp separa coordinación y contexto de la orden.
 Órdenes y Clientes reúnen seguimiento e historial. «Solo diagnóstico» permite recibir sin síntomas. Informe A4 con borradores y versiones separados del diagnóstico privado.
 Titular único y administración delegada al técnico confirmado. Para activarla en el panel debe volver a entrar con contraseña. Falta comprobar su ingreso real. Ver docs/operacion.md.

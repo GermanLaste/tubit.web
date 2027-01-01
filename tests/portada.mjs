@@ -53,7 +53,7 @@ async function comparar(width) {
     assert.equal(actual.info.width, original.info.width);
     assert.equal(actual.info.channels, 3);
     assert.ok(actual.info.height > original.info.height);
-    assert.equal(await page.locator(".guias a").count(), 3);
+    assert.equal(await page.locator(".guias a").count(), 4);
     assert.equal(await page.locator("#preguntas summary").count(), 7);
     return compararIdentidad(width, image, ref);
   }
@@ -82,7 +82,7 @@ async function comprobarConsulta() {
   await page.keyboard.press("Enter");
   const radios = page.locator("[name=servicio]");
   await radios.first().focus();
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     if (i) await page.keyboard.press("ArrowDown");
     const msg = await radios.nth(i).inputValue();
     assert.equal(await page.locator("#mensaje").inputValue(), msg);

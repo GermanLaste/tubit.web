@@ -13,6 +13,7 @@ const sitio = {
   "@type": "WebSite",
   "@id": origin + "/#sitio",
   name: "TuBit Técnico",
+  alternateName: "TuBit",
   url: origin + "/",
   inLanguage: "es-AR",
   publisher: { "@id": origin + "/#taller" },
@@ -47,19 +48,19 @@ const preguntas = [
     "Sí. Para un armado a medida, contame para qué vas a usar la PC, cuánto querés gastar y si ya tenés algún componente.",
   ],
 ];
-const title = "TuBit Técnico | Reparación y armado de PC en Villa Adelina";
+const title = "TuBit Técnico | Reparación de PC y notebooks en Villa Adelina";
 const description =
-  "Reparación, mantenimiento y armado a medida de PC de escritorio en Villa Adelina, Zona Norte. Elegí el servicio y pedí presupuesto por WhatsApp.";
+  "Servicio técnico de PC y notebooks en Villa Adelina, Zona Norte. Reparación, mantenimiento y armado de PC a medida. Coordiná por WhatsApp antes de venir.";
 const schema = {
   "@context": "https://schema.org",
   ...negocio,
   description,
   hasOfferCatalog: {
     "@type": "OfferCatalog",
-    name: "Servicios para PC de escritorio",
+    name: "Servicio técnico de PC y notebooks en Villa Adelina",
     itemListElement: servicios.map((s) => ({
       "@type": "Offer",
-      itemOffered: { "@type": "Service", name: s.title, url: origin + s.ruta },
+      itemOffered: { "@type": "Service", name: s.nombre, url: origin + s.ruta },
     })),
   },
 };
@@ -96,7 +97,7 @@ const schema = {
       content="630"
     /><meta
       property="og:image:alt"
-      content="TuBit Técnico, servicio técnico de PC en Villa Adelina"
+      content="TuBit Técnico, reparación de PC y notebooks en Villa Adelina"
     /><meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/brand/marca.svg" type="image/svg+xml" /><link
       rel="apple-touch-icon"
@@ -127,8 +128,8 @@ const schema = {
         <div class="wrap hero-grid">
           <div class="hero-copy">
             <h1>Que tu PC<br />vuelva a <em>rendir.</em></h1><p>
-              Reparo, hago mantenimiento y armo PC de escritorio en Villa Adelina,
-              Zona Norte. Contame qué le pasa a la tuya o para qué querés armar una nueva.
+              En TuBit reparo PC y notebooks en Villa Adelina, Zona Norte.
+              También hago mantenimiento y armo computadoras a medida.
             </p><div class="actions">
               <a class="button" href={chat}
                 ><Trazo name="chat" />Pedí presupuesto</a
@@ -157,7 +158,7 @@ const schema = {
       </div>
       <section id="servicios" class="wrap section">
         <div class="section-head">
-          <h2>¿Qué necesita tu PC?</h2><p>
+          <h2>¿Qué necesitás?</h2><p>
             Elegí un servicio y prepará tu consulta.
           </p>
         </div>
@@ -209,7 +210,7 @@ const schema = {
         </noscript>
         <div class="guias">
           <h3>Conocé cada servicio</h3>
-          {servicios.map(s => <a href={s.ruta}>{s.title}<span aria-hidden="true">→</span></a>)}
+          {servicios.map(s => <a href={s.ruta}>{s.nombre}<span aria-hidden="true">→</span></a>)}
         </div>
         <div class="proceso">
           <h3>Cómo seguimos</h3><ol>
@@ -231,7 +232,7 @@ const schema = {
           <div>
             <h2>El taller en<br />Villa Adelina.</h2>
             <p class="presentacion">
-              En TuBit Técnico me ocupo de tu PC desde la primera consulta. Te explico
+              En TuBit Técnico me ocupo de tu PC o notebook desde la primera consulta. Te explico
               qué le pasa y qué vale la pena revisar. Si querés armar una, elijo
               las piezas con vos según el uso y tu presupuesto.
             </p>

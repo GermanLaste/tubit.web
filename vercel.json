@@ -10,13 +10,13 @@
       "permanent": true
     },
     {
-      "source": "/:pagina(reparacion-de-pc|mantenimiento-de-pc|armado-de-pc|contacto|trabajos|servicios)",
+      "source": "/:pagina(reparacion-de-pc|mantenimiento-de-pc|armado-de-pc|reparacion-de-notebooks|contacto|trabajos|servicios)",
       "has": [{ "type": "host", "value": "tubit-web\\.vercel\\.app" }],
       "destination": "https://tubit-tecnico.netlify.app/:pagina/",
       "permanent": true
     },
     {
-      "source": "/:pagina(reparacion-de-pc|mantenimiento-de-pc|armado-de-pc|contacto|trabajos|servicios)/",
+      "source": "/:pagina(reparacion-de-pc|mantenimiento-de-pc|armado-de-pc|reparacion-de-notebooks|contacto|trabajos|servicios)/",
       "has": [{ "type": "host", "value": "tubit-web\\.vercel\\.app" }],
       "destination": "https://tubit-tecnico.netlify.app/:pagina/",
       "permanent": true

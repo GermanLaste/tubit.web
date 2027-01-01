@@ -157,7 +157,7 @@ En **otra terminal**, ejecutá `npm run qa:local`. El servidor de pruebas escuch
 
 ### QA de la web pública
 
-La dirección oficial es **[tubit-tecnico.netlify.app](https://tubit-tecnico.netlify.app/)**. La portada incluye la etiqueta de verificación de Google. El [sitemap](https://tubit-tecnico.netlify.app/sitemap.xml) enumera cinco páginas. Para saber si aparecen en Google, inspeccioná la URL en Search Console y consultá las impresiones de búsqueda. [Guía de posicionamiento local](docs/seo-publico.md).
+La dirección oficial es **[tubit-tecnico.netlify.app](https://tubit-tecnico.netlify.app/)**. La portada incluye la etiqueta de verificación de Google. El [sitemap](https://tubit-tecnico.netlify.app/sitemap.xml) enumera seis páginas. Actualizá cada fecha de modificación solo cuando cambien el contenido, los datos estructurados o los enlaces relevantes de esa URL. Para saber si aparecen en Google, inspeccioná la URL en Search Console y consultá las impresiones de búsqueda. [Guía de posicionamiento local](docs/seo-publico.md).
 
 ## Para seguir trabajando
 

@@ -65,7 +65,7 @@ try {
 
   await page.locator('.secondary[href="#servicios"]').click();
   assert.equal(new URL(page.url()).hash, "#servicios");
-  assert.equal(await radios.count(), 3);
+  assert.equal(await radios.count(), 4);
   assert.ok(await radios.first().isChecked());
   assert.equal(await texto.inputValue(), await radios.first().inputValue());
   await page.keyboard.press("Tab");
@@ -125,6 +125,13 @@ try {
   assert.equal(await mensaje(), ejemplo);
   await opciones.nth(2).click();
   assert.equal(await mensaje(), armado);
+  await opciones.nth(3).click();
+  assert.match(await mensaje(), /notebook/);
+  await texto.fill("Prueba de notebook");
+  await opciones.nth(2).click();
+  assert.equal(await mensaje(), armado);
+  await opciones.nth(3).click();
+  assert.equal(await mensaje(), "Prueba de notebook");
   await page.goto("/trabajos");
   await comprobarMarca();
   await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
@@ -132,7 +139,7 @@ try {
     (await window.axe.run(document.querySelector("header"))).violations.map((v) => v.id),
   );
   assert.deepEqual(avisos, []);
-  console.log("Tres borradores, chat vacío, menú, marca, teclado y axe OK. WhatsApp no se abrió.");
+  console.log("Cuatro borradores, chat vacío, menú, marca, teclado y axe OK. WhatsApp no se abrió.");
 } finally {
   await browser.close();
 }

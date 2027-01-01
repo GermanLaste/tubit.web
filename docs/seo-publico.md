@@ -1,5 +1,15 @@
 # Web pública de TuBit Técnico
 
+## Visibilidad local · 1 de enero de 2027
+
+La inspección de cada URL en Search Console confirmó la portada indexada con la canónica correcta. Google la rastreó el 30 de diciembre. Reparación, mantenimiento, armado y contacto figuran como descubiertas, aún sin indexar. El mapa leído el 31 de diciembre contenía cinco URL. La cuota diaria impidió una nueva solicitud para reparación. No solicitar la galería vacía ni su API.
+
+Entre el 28 y el 30 de diciembre se registraron cuatro impresiones, cero clics y una posición media de 11. La muestra es pequeña y el informe no desglosó consultas. En una búsqueda de «TuBit Técnico» apareció la URL de Vercel, que redirige con 308. Maps enlaza a Netlify e Instagram todavía a Vercel.
+
+Se agregó la [página de notebooks](../src/pages/reparacion-de-notebooks.astro) al selector, a los enlaces entre servicios y al mapa. Cada servicio tiene una imagen para compartir de 1200 × 630 en `public/brand`. El enlace para recomendar el servicio por WhatsApp solo incluye texto público y la URL canónica. La medición opcional sigue apagada por defecto.
+
+En la próxima lectura del mapa, comprobar las seis URL. Revisar las impresiones por página y comparar períodos de 28 días. Contar consultas recibidas y turnos por separado. Cambiar el enlace de Instagram desde la aplicación móvil.
+
 ## Buscadores · 31 de diciembre de 2026
 
 Search Console confirmó la titularidad y la portada indexada. El mapa figura como correcto con cinco páginas. Reparación de PC ya fue descubierta, pendiente de indexación. La cuota diaria limitó la solicitud manual. La galería y su API siguen fuera del mapa. Se agregó una verificación pública de IndexNow en la raíz, con el nombre exacto en el control de salida.

@@ -8,7 +8,8 @@ const reservado = /sb_secret_|SUPABASE_SERVICE_ROLE|TALLER_CORREO|TALLER_INVITAD
 
 export async function comprobarSalida(directorio, { galeriaDinamica = false } = {}) {
   const paginas = new Set(["index.html", "servicios/index.html", "contacto/index.html",
-    "reparacion-de-pc/index.html", "mantenimiento-de-pc/index.html", "armado-de-pc/index.html"]);
+    "reparacion-de-pc/index.html", "mantenimiento-de-pc/index.html", "armado-de-pc/index.html",
+    "reparacion-de-notebooks/index.html"]);
   if (!galeriaDinamica) {
     paginas.add("trabajos/index.html");
     paginas.add("404.html");

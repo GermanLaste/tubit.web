@@ -6,12 +6,13 @@ export const origenPublico = import.meta.env.SITE?.replace(/\/$/, "") === "https
   : "https://tubit-tecnico.netlify.app";
 export const instagram = "https://www.instagram.com/tubit.pc/";
 export const maps = "https://maps.app.goo.gl/Hfdt5XZSoCBZ7BLh6";
-export const chat = whatsapp + "?text=" + encodeURIComponent("Hola, TuBit. Quiero hacer una consulta sobre mi PC de escritorio.");
+export const chat = whatsapp + "?text=" + encodeURIComponent("Hola, TuBit. Quiero consultar por mi equipo y pedir un presupuesto.");
 export const direccion = "Soldado de Malvinas 561";
 export const servicios = [
   {
     icon: "repair",
     title: "Reparación",
+    nombre: "Reparación de PC",
     ruta: "/reparacion-de-pc/",
     desc: "Mi PC tiene una falla.",
     pista: "¿No enciende, se apaga o no da imagen? Contame qué pasó y desde cuándo.",
@@ -20,6 +21,7 @@ export const servicios = [
   {
     icon: "fan",
     title: "Mantenimiento",
+    nombre: "Mantenimiento de PC",
     ruta: "/mantenimiento-de-pc/",
     desc: "Quiero ponerla a punto.",
     pista: "¿Está lenta, hace ruido o se calienta? Contame cuándo lo notás y para qué usás la PC.",
@@ -28,16 +30,27 @@ export const servicios = [
   {
     icon: "chip",
     title: "Armado a medida",
+    nombre: "Armado de PC a medida",
     ruta: "/armado-de-pc/",
     desc: "Quiero armar una PC.",
     pista: "¿La vas a usar para trabajar, estudiar o jugar? Contame tu presupuesto y qué piezas ya tenés.",
     msg: "Hola, TuBit. Quiero armar una PC a medida. ¿Me ayudás a elegir los componentes?",
+  },
+  {
+    icon: "notebook",
+    title: "Notebooks",
+    nombre: "Reparación de notebooks",
+    ruta: "/reparacion-de-notebooks/",
+    desc: "Mi notebook tiene una falla.",
+    pista: "¿No carga, no enciende o se queda sin imagen? Si sabés la marca y el modelo, sumalos al mensaje.",
+    msg: "Hola, TuBit. Quiero consultar por la reparación de mi notebook en Villa Adelina.",
   },
 ];
 export const negocio = {
   "@id": origenPublico + "/#taller",
   "@type": "LocalBusiness",
   name: "TuBit Técnico",
+  alternateName: "TuBit",
   url: origenPublico + "/",
   telephone: "+" + whatsapp.split("/").at(-1),
   image: origenPublico + "/brand/compartir.png",

@@ -1,0 +1,50 @@
+---
+import ServicioPublico from "../components/ServicioPublico.astro";
+---
+
+<ServicioPublico
+  ruta="/reparacion-de-notebooks"
+  nombre={["Reparación de", "notebooks"]}
+  icono="notebook"
+  descripcion="¿Tu notebook no carga, no enciende o queda con la pantalla negra? Consultá por diagnóstico y reparación en Villa Adelina. Coordiná un turno por WhatsApp."
+  introduccion="Si tu notebook solo funciona enchufada o prende pero no da imagen, contame qué ves. Con la marca, el modelo y el síntoma ya podemos empezar."
+  pregunta="¿Qué le pasa a tu notebook?"
+  motivos={[
+    {
+      titulo: "No enciende o no carga",
+      detalle: "La batería no sube o solo prende enchufada.",
+      mensaje: "Hola, TuBit. Mi notebook tiene un problema de encendido o de carga. ¿Te la llevo con el cargador?",
+      pista: "Contame si se prende alguna luz y qué pasa cuando está enchufada.",
+    },
+    {
+      titulo: "La pantalla queda negra",
+      detalle: "Se escuchan sonidos o prende una luz, pero no veo imagen.",
+      mensaje: "Hola, TuBit. Mi notebook enciende pero la pantalla queda negra. ¿Cuándo la podrías revisar?",
+      pista: "¿Llegás a ver el logo al prenderla? Si ya usaste otro monitor, contame si ahí se veía.",
+    },
+    {
+      titulo: "Anda lenta o se apaga",
+      detalle: "Se traba al abrir programas o después de un rato.",
+      mensaje: "Hola, TuBit. Mi notebook se traba o se apaga mientras la uso. ¿Cuánto cuesta el diagnóstico?",
+      pista: "Decime si pasa apenas arranca o después de un rato, y qué estabas haciendo.",
+    },
+    {
+      titulo: "Tengo otra falla",
+      detalle: "Quiero describir el problema con mis palabras.",
+      mensaje: "Hola, TuBit. Necesito consultar por la reparación de mi notebook en Villa Adelina.",
+      pista: "Sumá el modelo si lo conocés y contame desde cuándo notás el problema.",
+    },
+  ]}
+  pasos={[
+    "Me contás la falla por WhatsApp. Acordamos cuándo traer la notebook al taller en Villa Adelina y si hace falta el cargador.",
+    "Reviso el equipo y te explico las opciones. Si hace falta un repuesto, te detallo el costo antes de avanzar.",
+    "Vos decidís si aprobás el presupuesto. Cuando termina el trabajo, coordinamos el retiro.",
+  ]}
+  preguntas={[
+    ["¿Dónde encuentro el modelo de mi notebook?", "Buscá la palabra «Model» o «Modelo» en la etiqueta de la base. Con ese dato y la marca alcanza. No hace falta enviar el número de serie ni una foto de la etiqueta completa."],
+    ["¿Si solo funciona enchufada hay que cambiar la batería?", "Ese síntoma por sí solo no confirma la causa. Contame si el porcentaje queda fijo, baja mientras la usás o cambia al enchufarla. Antes de comprar una batería, conviene revisar cómo está cargando el equipo."],
+    ["¿Llevo también el cargador?", "Si el problema es de encendido o carga, avisame qué cargador usás y si es el original. Al coordinar el turno te confirmo qué traer para poder revisar el conjunto."],
+    ["¿Qué pasa si tengo archivos importantes?", "Antes de dejar la notebook, avisame qué necesitás conservar y si tenés una copia. Si no arranca, acordamos cómo proceder antes de intervenir el equipo. No compartas contraseñas por WhatsApp."],
+    ["¿Cuánto cuesta la reparación y cuánto tarda?", "Consultame primero por el costo de la revisión. El presupuesto y el plazo dependen de la falla, del modelo y de la disponibilidad de repuestos. Pedime las condiciones de garantía antes de aprobar el trabajo."],
+  ]}
+/>

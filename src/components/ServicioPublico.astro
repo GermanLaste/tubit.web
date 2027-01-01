@@ -7,7 +7,7 @@ import { servicios } from "../lib/seo-publico.js";
 interface Props {
   ruta: string;
   nombre: [string, string];
-  icono: "repair" | "fan" | "chip";
+  icono: "repair" | "fan" | "chip" | "notebook";
   descripcion: string;
   introduccion: string;
   pregunta: string;
@@ -65,12 +65,12 @@ const titulo = servicio + " en Villa Adelina | TuBit Técnico";
     </div>
     <noscript>
       <style is:inline>#consulta .selector, #consulta .section-head p { display: none; }</style>
-      <p><a class="text-link" href={whatsapp}>Escribime por WhatsApp</a> para hablar de tu PC.</p>
+      <p><a class="text-link" href={whatsapp}>Escribime por WhatsApp</a> para hablar de tu equipo.</p>
     </noscript>
     <nav class="guias" aria-label="Otros servicios">
       <h3>Otros servicios</h3>
       {servicios.filter(s => s.ruta !== ruta + "/").map(s =>
-        <a href={s.ruta}>{s.title}<span aria-hidden="true">→</span></a>
+        <a href={s.ruta}>{s.nombre}<span aria-hidden="true">→</span></a>
       )}
     </nav>
     <div class="proceso" id="pasos">

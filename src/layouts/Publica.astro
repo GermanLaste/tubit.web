@@ -13,6 +13,7 @@ interface Props {
 }
 const { titulo, descripcion, ruta, servicio, noindex = false } = Astro.props;
 const url = origenPublico + ruta.replace(/\/$/, "") + "/";
+const imagen = origenPublico + "/brand/" + (servicio ? ruta.slice(1) : "compartir") + ".png";
 const tipo = ruta === "/contacto" ? "ContactPage" : ruta === "/trabajos" ? "CollectionPage" : "WebPage";
 const datos = {
   "@context": "https://schema.org", "@type": tipo, url, name: titulo, description: descripcion,
@@ -41,10 +42,10 @@ const datos = {
     {ruta !== "/404" && <meta property="og:url" content={url} />}
     <meta property="og:title" content={titulo} />
     <meta property="og:description" content={descripcion} />
-    <meta property="og:image" content={origenPublico + "/brand/compartir.png"} />
+    <meta property="og:image" content={imagen} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="TuBit Técnico, servicio técnico de PC en Villa Adelina" />
+    <meta property="og:image:alt" content={servicio ? titulo : "TuBit Técnico, servicio técnico de PC en Villa Adelina"} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#06282b" />
     <link rel="icon" href="/brand/marca.svg" type="image/svg+xml" />
@@ -57,7 +58,7 @@ const datos = {
     <a class="skip" href="#principal">Saltar al contenido</a>
     <CabeceraPublica consulta={servicio ? "#consulta" : "/#servicios"} />
     <main id="principal"><slot /></main>
-    <PiePublico />
+    <PiePublico compartir={noindex ? "/" : url.slice(origenPublico.length)} servicio={servicio} />
     {ruta !== "/404" && <MetricasPublicas pagina={ruta.slice(1)} />}
   </body>
 </html>

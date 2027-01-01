@@ -5,19 +5,19 @@ import { whatsapp } from "../lib/contacto.js";
 import { instagram, maps, direccion } from "../lib/seo-publico.js";
 
 const coordinar = whatsapp + "?text=" + encodeURIComponent(
-  "Hola, TuBit. Quiero llevar mi PC de escritorio al taller en Villa Adelina. ¿Qué días y horarios tenés disponibles?",
+  "Hola, TuBit. Quiero llevar mi equipo al taller en Villa Adelina. ¿Qué días y horarios tenés disponibles?",
 );
 ---
 <Publica
   titulo="Contacto y ubicación en Villa Adelina | TuBit Técnico"
-  descripcion="Coordiná por WhatsApp la entrega de tu PC de escritorio en Villa Adelina, Zona Norte. Encontrá la dirección del taller, cómo llegar y las opiniones en Google."
+  descripcion="TuBit Técnico en Soldado de Malvinas 561, Villa Adelina. Coordiná por WhatsApp la entrega de tu PC o notebook y consultá cómo llegar al taller."
   ruta="/contacto"
 >
   <section class="hero">
     <div class="wrap section contacto">
       <div class="hero-copy">
         <h1>Coordiná<br />tu <em>visita.</em></h1>
-        <p>Antes de acercarte, escribime por WhatsApp. Acordamos un día y un horario para recibir tu PC de escritorio.</p>
+        <p>Atiendo con turno previo. Escribime por WhatsApp y acordamos un día y un horario para recibir tu PC o notebook.</p>
         <a href={coordinar} class="button"><Trazo name="chat" />Coordinar por WhatsApp</a>
       </div>
       <div class="ubicacion">
@@ -30,7 +30,7 @@ const coordinar = whatsapp + "?text=" + encodeURIComponent(
   <section class="wrap section contacto">
     <div>
       <h2>¿Qué te conviene<br />consultar?</h2>
-      <p>Contame qué le pasa a tu PC o para qué querés armar una nueva. Si hace falta revisar el equipo, preguntame cuánto cuesta la revisión, qué traer y cuánto puede tardar.</p>
+      <p>Contame qué le pasa a tu PC o notebook. Si hace falta revisar el equipo, preguntame cuánto cuesta la revisión, qué traer y cuánto puede tardar.</p>
       <a class="text-link" href="/#servicios">Preparar mi consulta</a>
     </div>
     <div class="canales">

@@ -4,7 +4,7 @@ import { servicios } from "../lib/seo-publico.js";
 import Trazo from "../components/Trazo.astro";
 ---
 <Publica titulo="Página no encontrada | TuBit Técnico"
-  descripcion="Encontrá los servicios de PC de escritorio de TuBit Técnico en Villa Adelina o coordiná una visita."
+  descripcion="Encontrá los servicios de PC y notebooks de TuBit Técnico en Villa Adelina o coordiná una visita."
   ruta="/404" noindex>
   <section class="hero">
     <div class="wrap extraviada">
@@ -20,7 +20,7 @@ import Trazo from "../components/Trazo.astro";
       <figure><img src="/brand/chip.svg" alt="" width="720" height="580" /></figure>
     </div>
   </section>
-  <nav class="wrap accesos" aria-label="Servicios para tu PC">
+  <nav class="wrap accesos" aria-label="Servicios para tu equipo">
     {servicios.map(s => <a href={s.ruta}>
       <Trazo name={s.icon} size={25} />{s.title}<span aria-hidden="true">→</span>
     </a>)}
@@ -32,7 +32,8 @@ import Trazo from "../components/Trazo.astro";
   :global(main:has(.extraviada) > .hero) { flex:1; display:grid; align-items:center; }
   .extraviada { display:grid; grid-template-columns:1.15fr 1fr; align-items:center; padding-block:clamp(34px,5vw,72px); }
   .codigo { display:block; margin-bottom:16px; font-weight:700; color:#cee4bb; }
-  .accesos { display:grid; grid-template-columns:repeat(3,1fr); gap:4vw; padding-block:clamp(24px,4vw,54px); }
+  .accesos { display:grid; grid-template-columns:repeat(4,1fr); gap:3vw; padding-block:clamp(24px,4vw,54px); }
+  @media (max-width:1050px) { .accesos { grid-template-columns:1fr 1fr; gap:0 4vw; } }
   .accesos a { display:flex; gap:14px; align-items:center; padding-block:18px; font-weight:700; border-bottom:1px solid var(--line); }
   .accesos a:hover { color:var(--muted); }
   .accesos span { margin-left:auto; }

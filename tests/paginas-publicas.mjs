@@ -5,7 +5,7 @@ import { host as local, open, output } from "./browser.mjs";
 import { mkdir } from "node:fs/promises";
 
 const origen = "https://tubit-tecnico.netlify.app";
-const servicios = ["/reparacion-de-pc/", "/mantenimiento-de-pc/", "/armado-de-pc/"];
+const servicios = ["/reparacion-de-pc/", "/mantenimiento-de-pc/", "/armado-de-pc/", "/reparacion-de-notebooks/"];
 const rutas = ["/", ...servicios, "/contacto/"];
 const produccion = process.argv.includes("--publicado");
 const host = produccion ? origen : local;
@@ -55,6 +55,7 @@ try {
       descripcion: document.querySelector('meta[name="description"]').content,
       url: document.querySelector('link[rel="canonical"]').href,
       social: document.querySelector('meta[property="og:url"]').content,
+      imagen: document.querySelector('meta[property="og:image"]').content,
       schema: [...document.querySelectorAll('script[type="application/ld+json"]')].map(s => JSON.parse(s.textContent)),
       noindex: document.querySelector('meta[name="robots"]')?.content === "noindex",
       idioma: document.documentElement.lang,
@@ -68,8 +69,15 @@ try {
     descripciones.add(seo.descripcion);
     assert.equal(await page.locator("h1").count(), 1);
     assert.equal(await page.locator("[data-metrica-publica]").count(), 0);
+    const compartir = page.locator("footer a.recomendar");
+    const urlCompartida = new URL(await compartir.getAttribute("href"));
+    assert.equal(urlCompartida.origin + urlCompartida.pathname, "https://api.whatsapp.com/send");
+    assert.deepEqual([...urlCompartida.searchParams.keys()], ["text"]);
+    assert.equal(urlCompartida.searchParams.get("text").split(" ").at(-1), seo.noindex ? origen + "/" : seo.url);
     if (ruta === "/") {
       assert.deepEqual(seo.schema.map(d => d["@type"]), ["LocalBusiness", "WebSite"]);
+      assert.equal(seo.schema[1].alternateName, "TuBit");
+      assert.deepEqual(seo.schema[0].hasOfferCatalog.itemListElement.map(o => o.itemOffered.url), servicios.map(s => origen + s));
       for (const servicio of servicios)
         assert.equal(await page.locator('.guias a[href="' + servicio + '"]').count(), 1);
     }
@@ -84,6 +92,13 @@ try {
     if (servicios.includes(ruta)) {
       assert.equal(descargasChip, 0, ruta + " · la ilustración oculta no debe descargarse en móvil");
       assert.equal(seo.schema[0].mainEntity["@type"], "Service");
+      const foto = "/brand/" + ruta.split("/")[1] + ".png";
+      assert.equal(seo.imagen, origen + foto);
+      const imagen = await fetch(host + foto);
+      assert.equal(imagen.status, 200);
+      const bytes = Buffer.from(await imagen.arrayBuffer());
+      assert.equal(bytes.readUInt32BE(16), 1200);
+      assert.equal(bytes.readUInt32BE(20), 630);
       assert.deepEqual(await page.locator(".guias a").evaluateAll(enlaces => enlaces.map(a => a.pathname)),
         servicios.filter(s => s !== ruta));
       if (ruta === servicios[0]) {
@@ -111,6 +126,12 @@ try {
       assert.equal(await campo.inputValue(), "");
       await page.keyboard.press("ArrowDown");
       assert.equal(await campo.inputValue(), "Prueba 1 ¿Imagen & sonido?");
+      assert.equal(await compartir.getAttribute("href"), urlCompartida.href);
+      if (ruta === "/reparacion-de-notebooks/") {
+        assert.equal(cantidad, 4);
+        assert.match(seo.titulo, /Reparación de notebooks en Villa Adelina/);
+        assert.equal(await page.locator('input[name="servicio"][value*="notebook"]').count(), 4);
+      }
     }
     await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
     for (const width of [320, 390, 768, 1440]) {
@@ -129,8 +150,8 @@ try {
     }
     console.log(ruta, "· SEO, menú, teclado, axe y pie OK");
   }
-  assert.equal(titulos.size, 6);
-  assert.equal(descripciones.size, 6);
+  assert.equal(titulos.size, rutas.length + 1);
+  assert.equal(descripciones.size, rutas.length + 1);
   await page.goto("/servicios/");
   await page.waitForURL(host + "/#servicios");
   await page.keyboard.press("Tab");

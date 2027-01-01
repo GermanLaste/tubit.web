@@ -15,6 +15,7 @@ const fuentes = [
   "pages/reparacion-de-pc.astro",
   "pages/mantenimiento-de-pc.astro",
   "pages/armado-de-pc.astro",
+  "pages/reparacion-de-notebooks.astro",
   "layouts/Publica.astro",
   "components/CabeceraPublica.astro",
   "components/PiePublico.astro",
